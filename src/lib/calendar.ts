@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 
 export type Holiday = { date: string; name: string; ta?: string; kind: "public" | "observance" };
 // Tamil names for the festivals in Google's India calendar (names only — dates come from the feed).
@@ -16,7 +17,7 @@ const TA: Record<string, string> = {
 };
 
 /** National holidays & observances from Google's public "Holidays in India" calendar (ICS). */
-export async function getHolidays(): Promise<{ list: Holiday[]; ok: boolean }> {
+async function getHolidaysLive(): Promise<{ list: Holiday[]; ok: boolean }> {
   try {
     const r = await fetch("https://calendar.google.com/calendar/ical/en.indian%23holiday%40group.v.calendar.google.com/public/basic.ics", { next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw 0;
@@ -34,7 +35,7 @@ export async function getHolidays(): Promise<{ list: Holiday[]; ok: boolean }> {
 
 export type Otd = { year: number; text: string; link?: string; thumb?: string; india: boolean };
 /** Wikipedia's "On this day" selected events (CC BY-SA), for the IST calendar date. */
-export async function getOnThisDay(): Promise<{ items: Otd[]; date: string; ok: boolean }> {
+async function getOnThisDayLive(): Promise<{ items: Otd[]; date: string; ok: boolean }> {
   const ist = new Date(Date.now() + 5.5 * 3600e3);
   const mm = String(ist.getUTCMonth() + 1).padStart(2, "0"), dd = String(ist.getUTCDate()).padStart(2, "0");
   try {
@@ -49,3 +50,7 @@ export async function getOnThisDay(): Promise<{ items: Otd[]; date: string; ok: 
   } catch { return { items: [], date: `${ist.getUTCFullYear()}-${mm}-${dd}`, ok: false }; }
 }
 export const istDate = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getHolidays = snap("getHolidays", getHolidaysLive);
+export const getOnThisDay = snap("getOnThisDay", getOnThisDayLive, () => istDate());

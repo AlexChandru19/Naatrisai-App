@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 import { districtsIn } from "./place";
 
 export type Alert = { id: string; title: string; issuer: string; time: string; link: string; districts: string[]; tn: boolean; event?: string; severity?: string; expires?: string; area?: string };
@@ -21,7 +22,7 @@ async function cap(a: Alert): Promise<Alert> {
 }
 
 /** Official IMD / state disaster alerts (CAP) published on NDMA's SACHET portal. */
-export async function getAlerts(): Promise<Alerts> {
+async function getAlertsLive(): Promise<Alerts> {
   try {
     const r = await fetch(FEED, { next: { revalidate: 600 }, headers: UA, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw 0;
@@ -49,3 +50,6 @@ export async function getAlerts(): Promise<Alerts> {
     return { tn: [], tnRecent: [], india: [], fetchedAt: new Date().toISOString(), ok: false };
   }
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getAlerts = snap("getAlerts", getAlertsLive);

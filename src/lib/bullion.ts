@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 import { page, tables, num, delta } from "./html-table";
 
 export type CityGold = { city: string; ta: string; k24: number; k22: number; k18: number; ch24?: number; ch22?: number; url: string };
@@ -51,7 +52,7 @@ async function ibja(): Promise<Ibja | null> {
 }
 
 /** Retail gold/silver: Goodreturns city tables (indicative jeweller rates) + IBJA benchmark (official bullion association). */
-export async function getBullion(): Promise<Bullion> {
+async function getBullionLive(): Promise<Bullion> {
   const [idx, sil, ib, ...tn] = await Promise.all([
     page(`${GR}/gold-rates/`, REVAL), page(`${GR}/silver-rates/`, REVAL), ibja(),
     ...TN_PAGES.map((c) => page(`${GR}/gold-rates/${c.toLowerCase()}.html`, REVAL)),
@@ -84,3 +85,6 @@ export async function getBullion(): Promise<Bullion> {
   }
   return { cities, goldDate, history, silver, silverChange, ibja: ib, fetchedAt: new Date().toISOString() };
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getBullion = snap("getBullion", getBullionLive);

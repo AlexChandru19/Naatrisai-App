@@ -8,27 +8,8 @@ import type { Article } from "./types";
  * Moneycontrol, Business Standard and NDTV Profit's own RSS block our bot (403), so they come in through
  * Google News searches restricted to their sites, or NDTV Profit's official FeedBurner feed.
  */
-export const MARKET_FEEDS: { url: string; source: string; lang: "ta" | "en" }[] = [
-  { url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", source: "ET Markets", lang: "en" },
-  { url: "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms", source: "ET Markets", lang: "en" },
-  { url: "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms", source: "ET Markets", lang: "en" },
-  { url: "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms", source: "ET Markets", lang: "en" },
-  { url: "https://www.livemint.com/rss/markets", source: "Mint", lang: "en" },
-  { url: "https://www.livemint.com/rss/companies", source: "Mint", lang: "en" },
-  { url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", source: "BusinessLine", lang: "en" },
-  { url: "https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss", source: "BusinessLine", lang: "en" },
-  { url: "https://feeds.feedburner.com/ndtvprofit-latest", source: "NDTV Profit", lang: "en" },
-  { url: gnSearch("site:moneycontrol.com markets OR stocks OR sensex OR nifty", "en"), source: "Google News", lang: "en" },
-  { url: gnSearch("site:business-standard.com markets OR stocks OR sensex OR nifty", "en"), source: "Google News", lang: "en" },
-  { url: gnSearch("NSE BSE stock market India Sensex Nifty", "en"), source: "Google News", lang: "en" },
-  { url: gnSearch("IPO India listing subscription GMP", "en"), source: "Google News", lang: "en" },
-  { url: gnSearch("quarterly results India Q2 OR Q3 profit net shares", "en"), source: "Google News", lang: "en" },
-  { url: gnSearch("RBI monetary policy inflation India economy", "en"), source: "Google News", lang: "en" },
-  { url: "https://www.vikatan.com/api/v1/collections/business.rss", source: "விகடன்", lang: "ta" },
-  { url: gnSearch("பங்குச் சந்தை", "ta"), source: "Google செய்திகள்", lang: "ta" },
-  { url: gnSearch("சென்செக்ஸ் நிஃப்டி", "ta"), source: "Google செய்திகள்", lang: "ta" },
-  { url: gnSearch("தங்கம் விலை OR ரூபாய் மதிப்பு OR ரிசர்வ் வங்கி", "ta"), source: "Google செய்திகள்", lang: "ta" },
-];
+export { MARKET_FEEDS } from "./sources";
+import { MARKET_FEEDS } from "./sources";
 
 export type MarketCat = "all" | "stocks" | "indices" | "economy" | "ipo" | "commodities" | "global" | "tamil";
 export const MARKET_CATS: { key: MarketCat; ta: string; en: string; emoji: string; re?: RegExp }[] = [
@@ -56,8 +37,9 @@ const JUNK = /price prediction|prediction for tomorrow|share price today live|st
 
 export type MarketNews = FeedResult & { articles: (Article & { cats: MarketCat[] })[] };
 /** All market news, last 4 days, each tagged with drill-down categories. */
+export const MARKET_SRCS = MARKET_FEEDS.map((f) => ({ ...f, section: "india" as const }));
 export async function getMarketNews(): Promise<MarketNews> {
-  const res = await fetchSources(MARKET_FEEDS.map((f) => ({ ...f, section: "india" as const })));
+  const res = await fetchSources(MARKET_SRCS);
   const fresh = res.articles.filter((a) => (!a.publishedAt || Date.now() - Date.parse(a.publishedAt) < 4 * 86400e3) && MARKETISH.test(`${a.title} ${a.summary}`) && !JUNK.test(a.title));
   return { ...res, articles: fresh.map((a) => ({ ...a, topics: a.topics.includes("business") ? a.topics : ["business", ...a.topics], cats: catsOf(a) })) };
 }

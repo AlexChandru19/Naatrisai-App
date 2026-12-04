@@ -53,3 +53,36 @@ export const TOPIC_EXTRA_FEEDS: Record<string, { url: string; source: string; la
   tech: [{ url: "https://www.thehindu.com/sci-tech/feeder/default.rss", source: "The Hindu", lang: "en" }],
   science: [{ url: "https://www.thehindu.com/sci-tech/feeder/default.rss", source: "The Hindu", lang: "en" }],
 };
+
+// Market-news hub feeds (moved here so the cron planner can use them without server-only imports).
+export const MARKET_FEEDS: { url: string; source: string; lang: "ta" | "en" }[] = [
+  { url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms", source: "ET Markets", lang: "en" },
+  { url: "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms", source: "ET Markets", lang: "en" },
+  { url: "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms", source: "ET Markets", lang: "en" },
+  { url: "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms", source: "ET Markets", lang: "en" },
+  { url: "https://www.livemint.com/rss/markets", source: "Mint", lang: "en" },
+  { url: "https://www.livemint.com/rss/companies", source: "Mint", lang: "en" },
+  { url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", source: "BusinessLine", lang: "en" },
+  { url: "https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss", source: "BusinessLine", lang: "en" },
+  { url: "https://feeds.feedburner.com/ndtvprofit-latest", source: "NDTV Profit", lang: "en" },
+  { url: gnSearch("site:moneycontrol.com markets OR stocks OR sensex OR nifty", "en"), source: "Google News", lang: "en" },
+  { url: gnSearch("site:business-standard.com markets OR stocks OR sensex OR nifty", "en"), source: "Google News", lang: "en" },
+  { url: gnSearch("NSE BSE stock market India Sensex Nifty", "en"), source: "Google News", lang: "en" },
+  { url: gnSearch("IPO India listing subscription GMP", "en"), source: "Google News", lang: "en" },
+  { url: gnSearch("quarterly results India Q2 OR Q3 profit net shares", "en"), source: "Google News", lang: "en" },
+  { url: gnSearch("RBI monetary policy inflation India economy", "en"), source: "Google News", lang: "en" },
+  { url: "https://www.vikatan.com/api/v1/collections/business.rss", source: "விகடன்", lang: "ta" },
+  { url: gnSearch("பங்குச் சந்தை", "ta"), source: "Google செய்திகள்", lang: "ta" },
+  { url: gnSearch("சென்செக்ஸ் நிஃப்டி", "ta"), source: "Google செய்திகள்", lang: "ta" },
+  { url: gnSearch("தங்கம் விலை OR ரூபாய் மதிப்பு OR ரிசர்வ் வங்கி", "ta"), source: "Google செய்திகள்", lang: "ta" },
+];
+
+export const FACTCHECKERS = [
+  { url: "https://tamil.factcrescendo.com/feed/", source: "Fact Crescendo தமிழ்", lang: "ta", home: "https://tamil.factcrescendo.com/" },
+  { url: "https://newschecker.in/ta/feed", source: "Newschecker தமிழ்", lang: "ta", home: "https://newschecker.in/ta/" },
+  { url: "https://www.altnews.in/feed/", source: "Alt News", lang: "en", home: "https://www.altnews.in/" },
+  { url: "https://factly.in/feed/", source: "Factly", lang: "en", home: "https://factly.in/" },
+  { url: "https://newschecker.in/feed", source: "Newschecker", lang: "en", home: "https://newschecker.in/" },
+  { url: "https://www.vishvasnews.com/tamil/feed/", source: "Vishvas News தமிழ்", lang: "ta", home: "https://www.vishvasnews.com/tamil/" },
+  { url: "https://www.vishvasnews.com/english/feed/", source: "Vishvas News", lang: "en", home: "https://www.vishvasnews.com/english/" },
+] as const;

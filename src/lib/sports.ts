@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 
 /** Scores & fixtures from ESPN's public scoreboard JSON (same data as espn.com). */
 export type Side = { name: string; short: string; score?: string; logo?: string; winner?: boolean };
@@ -51,7 +52,10 @@ async function one(l: (typeof LEAGUES)[number]): Promise<League> {
   } catch { return { ...l, games: [] }; }
 }
 
-export async function getSports(): Promise<{ leagues: League[]; fetchedAt: string }> {
+async function getSportsLive(): Promise<{ leagues: League[]; fetchedAt: string }> {
   const leagues = await Promise.all(LEAGUES.map(one));
   return { leagues, fetchedAt: new Date().toISOString() };
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getSports = snap("getSports", getSportsLive);

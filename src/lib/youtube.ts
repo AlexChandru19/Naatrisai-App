@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 import { XMLParser } from "fast-xml-parser";
 
 // Official channel IDs, resolved from each channel's @handle page on youtube.com (Nov 2026).
@@ -55,7 +56,7 @@ async function fromPage(c: Ch): Promise<Video[]> {
 }
 
 /** Latest uploads from each channel's public RSS feed (falls back to the channel page). */
-export async function getVideos(): Promise<Video[]> {
+async function getVideosLive(): Promise<Video[]> {
   const lists = await Promise.all(CHANNELS.map(async (c) => {
     try {
       const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${c.id}`, { next: { revalidate: 600 }, signal: AbortSignal.timeout(7000) });
@@ -127,6 +128,10 @@ async function liveOf(c: Ch, latest: Video[]): Promise<LiveInfo> {
   }
   return base;
 }
-export async function getLiveInfo(videos: Video[]): Promise<LiveInfo[]> {
+async function getLiveInfoLive(videos: Video[]): Promise<LiveInfo[]> {
   return Promise.all(CHANNELS.map((c) => liveOf(c, videos)));
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getVideos = snap("getVideos", getVideosLive);
+export const getLiveInfo = snap("getLiveInfo", getLiveInfoLive, () => "");

@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 import { page, tables, num } from "./html-table";
 import { STATES } from "./geo";
 
@@ -26,7 +27,7 @@ function rows(html: string | null, head: string) {
 }
 
 /** Retail pump prices (₹/litre, incl. state taxes) as listed by Goodreturns, revised daily by oil companies. */
-export async function getFuel(): Promise<Fuel> {
+async function getFuelLive(): Promise<Fuel> {
   const [pI, dI, pT, dT] = await Promise.all([
     page(`${GR}/petrol-price.html`, REVAL), page(`${GR}/diesel-price.html`, REVAL),
     page(`${GR}/petrol-price-in-tamil-nadu-s30.html`, REVAL), page(`${GR}/diesel-price-in-tamil-nadu-s30.html`, REVAL),
@@ -54,3 +55,6 @@ export async function getFuel(): Promise<Fuel> {
   const date = (pI ?? pT ?? "").match(/<title>[^<]*Today \(([^)]+)\)/)?.[1] ?? null;
   return { cities: [...map.values()].filter((c) => c.petrol || c.diesel), date, fetchedAt: new Date().toISOString() };
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getFuel = snap("getFuel", getFuelLive);

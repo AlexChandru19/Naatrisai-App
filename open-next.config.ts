@@ -1,13 +1,10 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import kvIncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/kv-incremental-cache";
-import { withRegionalCache } from "@opennextjs/cloudflare/overrides/incremental-cache/regional-cache";
-import memoryQueue from "@opennextjs/cloudflare/overrides/queue/memory-queue";
 
-// Free-plan friendly: ISR/data cache in KV (binding NEXT_INC_CACHE_KV) fronted by the Workers Cache API,
-// in-isolate queue for time-based revalidation, no tag cache (app never calls revalidateTag/revalidatePath).
-// Cache interception serves cached ISR/SSG pages without booting the Next server (saves CPU).
+// Free-plan build: no ISR cache writes at all. Pages are pre-rendered by cron into D1 (see cf/worker.ts) and data
+// comes from D1 snapshots (src/lib/store.ts), so the Next incremental cache is a no-op.
 export default defineCloudflareConfig({
-  incrementalCache: withRegionalCache(kvIncrementalCache, { mode: "long-lived" }),
-  queue: memoryQueue,
-  enableCacheInterception: true,
+  incrementalCache: "dummy",
+  tagCache: "dummy",
+  queue: "dummy",
+  enableCacheInterception: false,
 });

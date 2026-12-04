@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 
 export type Group = "index" | "sector" | "fx" | "commodity";
 export type Quote = { key: string; ta: string; en: string; group: Group; price: number; prev: number; change: number; pct: number; time: number; unit?: string; spark: number[]; note?: { ta: string; en: string } };
@@ -53,7 +54,7 @@ const convert = (q: Quote, k: number, kp: number, key: string, ta: string, en: s
 });
 
 /** Real quotes from Yahoo Finance's public chart endpoint (no key). Missing symbols are simply left out. */
-export async function getMarkets(): Promise<Markets> {
+async function getMarketsLive(): Promise<Markets> {
   const qs = (await Promise.all(SYMBOLS.map(one))).filter((q): q is Quote => !!q);
   const usd = qs.find((q) => q.key === "usdinr");
   const gold = qs.find((q) => q.key === "gold");
@@ -76,7 +77,7 @@ async function constituents(): Promise<string[]> {
 type Spark = { spark?: { result?: { symbol: string; response: { meta: { regularMarketPrice?: number; chartPreviousClose?: number; regularMarketTime?: number; shortName?: string; longName?: string } }[] }[] } };
 
 /** Top gainers/losers among NIFTY 50 stocks — constituents from Wikipedia (citing NSE Indices), prices from Yahoo Finance. */
-export async function getMovers(): Promise<Movers | null> {
+async function getMoversLive(): Promise<Movers | null> {
   const syms = await constituents();
   if (!syms.length) return null;
   const chunks: string[][] = [];
@@ -128,3 +129,7 @@ export async function getMarketStatus(lastTrade?: number): Promise<MarketStatus>
   const open = inSession && (!lastTrade || Date.now() - lastTrade < 20 * 60e3);
   return { open, source: "clock", label: open ? { ta: "சந்தை திறந்துள்ளது", en: "Market open" } : { ta: "சந்தை மூடப்பட்டுள்ளது", en: "Market closed" } };
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getMarkets = snap("getMarkets", getMarketsLive);
+export const getMovers = snap("getMovers", getMoversLive);

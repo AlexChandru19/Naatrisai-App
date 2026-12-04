@@ -1,4 +1,5 @@
 import "server-only";
+import { snap } from "./store";
 
 /** NSE stocks & indices from Yahoo Finance's public chart/spark endpoints.
  *  Index constituents come from Wikipedia's NIFTY 50 / NIFTY Next 50 tables (which cite NSE Indices):
@@ -21,7 +22,7 @@ export const SECTORS = [
 export type SectorSlug = (typeof SECTORS)[number]["slug"];
 
 const clean = (x: string) => x.replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/g, "").replace(/\{\{[^}]*\}\}/g, "").replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").replace(/'{2,}/g, "").replace(/^\s*(style|align)="[^"]*"\s*\|/, "").trim();
-async function wikiList(page: string): Promise<Constituent[]> {
+async function wikiListLive(page: string): Promise<Constituent[]> {
   try {
     const r = await fetch(`https://en.wikipedia.org/w/api.php?action=parse&page=${page}&prop=wikitext&format=json&formatversion=2`, { next: { revalidate: 86400 }, headers: WIKI_UA, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return [];
@@ -39,6 +40,7 @@ async function wikiList(page: string): Promise<Constituent[]> {
     return out.length >= 40 ? out : [];
   } catch { return []; }
 }
+export const wikiList = snap("wikiList", wikiListLive, (p: string) => p);
 export const getNifty50List = () => wikiList("NIFTY_50");
 export const getNiftyNext50List = () => wikiList("NIFTY_Next_50");
 
@@ -68,12 +70,12 @@ export async function quotes(list: Constituent[], reval = 120): Promise<StockQuo
 }
 
 export type Board = { stocks: StockQuote[]; time: number | null; listed: number };
-export async function getNifty50Board(): Promise<Board> {
+async function getNifty50BoardLive(): Promise<Board> {
   const list = await getNifty50List();
   const stocks = list.length ? await quotes(list) : [];
   return { stocks, listed: list.length, time: stocks.length ? Math.max(...stocks.map((s) => s.time)) : null };
 }
-export async function getSectorBoard(slug: string) {
+async function getSectorBoardLive(slug: string) {
   const s = SECTORS.find((x) => x.slug === slug);
   if (!s) return null;
   const all = [...(await getNifty50List()), ...(await getNiftyNext50List())];
@@ -101,7 +103,7 @@ async function chart(yahoo: string, range: RangeKey, reval: number) {
   return ((await r.json()) as ChartJson).chart?.result?.[0] ?? null;
 }
 /** NSE stock (SYMBOL → SYMBOL.NS) or an index (^NSEI). Returns null unless Yahoo returns a real quote. */
-export async function getDetail(sym: string): Promise<{ d: Detail; s: Series } | null> {
+async function getDetailLive(sym: string): Promise<{ d: Detail; s: Series } | null> {
   if (!validSymbol(sym)) return null;
   const yahoo = sym.startsWith("^") || sym.includes(".") ? sym : `${sym}.NS`;
   try {
@@ -123,7 +125,7 @@ function toSeries(res: NonNullable<Awaited<ReturnType<typeof chart>>>, prev?: nu
   for (let i = 0; i < ts.length; i++) { const v = cl[i]; if (typeof v === "number") { t.push(ts[i] * 1000); c.push(Math.round(v * 100) / 100); } }
   return { t, c, prev };
 }
-export async function getSeries(sym: string, range: RangeKey): Promise<Series | null> {
+async function getSeriesLive(sym: string, range: RangeKey): Promise<Series | null> {
   if (!validSymbol(sym) || !RANGES[range]) return null;
   const yahoo = sym.startsWith("^") || sym.includes(".") ? sym : `${sym}.NS`;
   try {
@@ -154,7 +156,7 @@ export const GLOBAL = [
   { sym: "^STI", ta: "STI (சிங்கப்பூர்)", en: "Straits Times (Singapore)", flag: "🇸🇬" },
 ] as const;
 export type GlobalQuote = { sym: string; ta: string; en: string; flag: string; price: number; prev: number; change: number; pct: number; time: number; tz?: string };
-export async function getGlobal(): Promise<GlobalQuote[]> {
+async function getGlobalLive(): Promise<GlobalQuote[]> {
   const r = await Promise.all(GLOBAL.map(async (g) => {
     try {
       const res = await chart(g.sym, "1d", 300);
@@ -167,3 +169,10 @@ export async function getGlobal(): Promise<GlobalQuote[]> {
   }));
   return r.filter((x): x is GlobalQuote => !!x);
 }
+
+// Cron-refreshed snapshots (see store.ts); request paths only read them.
+export const getNifty50Board = snap("getNifty50Board", getNifty50BoardLive);
+export const getSectorBoard = snap("getSectorBoard", getSectorBoardLive, (slug: string) => slug);
+export const getDetail = snap("getDetail", getDetailLive, (sym: string) => sym);
+export const getSeries = snap("getSeries", getSeriesLive, (sym: string, r: string) => sym + ":" + r);
+export const getGlobal = snap("getGlobal", getGlobalLive);
