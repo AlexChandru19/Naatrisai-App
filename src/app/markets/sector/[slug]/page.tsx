@@ -22,7 +22,7 @@ export default async function Sector({ params }: { params: Promise<{ slug: strin
   const [b, news] = await Promise.all([getSectorBoard(slug), getMarketNews()]);
   if (!b) notFound();
   const idx = await getDetail(b.sector.index);
-  const sn = news.articles.filter((a) => b.sector.news.test(a.title) || b.stocks.some((s) => new RegExp(`\\b${s.sym}\\b`).test(a.title))).slice(0, 30);
+  const sn = news.articles.filter((a) => (SECTORS.find((x) => x.slug === b.sector.slug)?.news ?? /$^/).test(a.title) || b.stocks.some((s) => new RegExp(`\\b${s.sym}\\b`).test(a.title))).slice(0, 30);
   return (
     <>
       <PageTitle emoji={b.sector.emoji} ta={`நிஃப்டி ${b.sector.ta}`} en={`NIFTY ${b.sector.en}`} subTa={`குறியீட்டு வரைபடம் · இத்துறையின் ${b.stocks.length} நிஃப்டி 100 பங்குகள் · துறைச் செய்திகள்`} subEn={`Index chart · ${b.stocks.length} NIFTY 100 stocks in this sector · sector news`}>

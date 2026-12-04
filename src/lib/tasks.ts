@@ -17,7 +17,7 @@ import { snapPut, snapGet } from "./store";
 
 type R = { n?: number; ok: boolean; note?: string };
 const cnt = (v: unknown): number => (Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.values(v as object).reduce((a: number, x) => a + (Array.isArray(x) ? x.length : 0), 0) : v ? 1 : 0);
-const done = (v: unknown): R => { const n = cnt(v); return { ok: n > 0, n }; };
+const done = (v: unknown): R => { const n = cnt(v); return { ok: n > 0 || (v != null && typeof v === "object" && !Array.isArray(v)), n }; };
 
 /** Runs one cron data task in "live" mode (the only code path allowed to touch upstream sites). */
 export async function runTask(id: string): Promise<R> {
