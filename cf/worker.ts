@@ -32,17 +32,20 @@ async function dispatch(env: Env, secret: string, kind: "data" | "render", x: st
   const t0 = Date.now();
   try {
     const r = await env.WORKER_SELF_REFERENCE.fetch(u, { method: kind === "data" ? "POST" : "GET", headers: { "x-nt-secret": secret, ...(kind === "render" ? { "x-nt-render": "1" } : {}) } });
-    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; note?: string };
-    return { x, status: r.status, ok: r.status === 200 && j.ok !== false, ms: Date.now() - t0, note: j.note };
+    const j = (await r.json().catch(() => ({}))) as { ok?: boolean; note?: string; net?: string[] };
+    return { x, status: r.status, ok: r.status === 200 && j.ok !== false, ms: Date.now() - t0, note: j.note ?? (j.net?.length && j.ok === false ? j.net.join("|") : undefined) };
   } catch (e) { return { x, status: 0, ok: false, ms: Date.now() - t0, note: String(e).slice(0, 100) }; }
 }
 
 async function runPlan(env: Env, minute: number) {
   const meta = await readMeta(env.SNAP_DB);
   const p = plan(minute, meta);
-  const out = await Promise.all([...p.data.map((x) => dispatch(env, env.TASK_SECRET, "data", x)), ...p.render.map((x) => dispatch(env, env.TASK_SECRET, "render", x))]);
+  const jobs: (() => ReturnType<typeof dispatch>)[] = [...p.data.map((x) => () => dispatch(env, env.TASK_SECRET, "data", x)), ...p.render.map((x) => () => dispatch(env, env.TASK_SECRET, "render", x))];
+  const out: Awaited<ReturnType<typeof dispatch>>[] = []; let next = 0;
+  // at most 3 in flight: keeps isolates warm/reused and avoids hammering upstream hosts
+  await Promise.all([0, 1, 2].map(async () => { while (next < jobs.length) { const j = jobs[next++]; out.push(await j()); } }));
   const bad = out.filter((o) => !o.ok);
-  console.log(JSON.stringify({ cron: minute % 10, tasks: out.length, failed: bad.length, bad: bad.slice(0, 12).map((b) => `${b.x}:${b.status}${b.note ? ":" + b.note : ""}`), maxMs: Math.max(0, ...out.map((o) => o.ms)) }));
+  console.log(JSON.stringify({ cron: minute % 10, tasks: out.length, failed: bad.length, bad: bad.slice(0, 20).map((b) => `${b.x}:${b.status}${b.note ? ":" + b.note : ""}`), maxMs: Math.max(0, ...out.map((o) => o.ms)) }));
   return { tasks: out.length, failed: bad.length, bad };
 }
 

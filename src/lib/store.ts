@@ -11,11 +11,18 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
  */
 export type Ctx = { live?: string; offline?: boolean; cache?: Map<string, unknown> };
 const G = globalThis as unknown as { __nt_als?: AsyncLocalStorage<Ctx>; __nt_fetch?: typeof fetch };
+export const netLog = () => (globalThis as unknown as { __nt_net?: string[] }).__nt_net ?? [];
 export const als: AsyncLocalStorage<Ctx> = (G.__nt_als ??= new AsyncLocalStorage<Ctx>());
 if (!G.__nt_fetch) {
   const orig = globalThis.fetch.bind(globalThis);
   G.__nt_fetch = orig;
-  globalThis.fetch = ((...a: Parameters<typeof fetch>) => (als.getStore()?.offline ? Promise.reject(new Error("offline (no snapshot)")) : orig(...a))) as typeof fetch;
+  const NET: string[] = ((globalThis as unknown as { __nt_net?: string[] }).__nt_net ??= []);
+  globalThis.fetch = (async (...a: Parameters<typeof fetch>) => {
+    if (als.getStore()?.offline) throw new Error("offline (no snapshot)");
+    const host = (() => { try { return new URL(String(a[0] instanceof Request ? a[0].url : a[0])).host; } catch { return "?"; } })();
+    try { const r = await orig(...a); if (!r.ok && als.getStore()?.live) NET.push(`${host}:${r.status}`); return r; }
+    catch (e) { if (als.getStore()?.live) NET.push(`${host}:${String(e).slice(0, 40)}`); throw e; }
+  }) as typeof fetch;
 }
 
 const IS_WORKER = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";

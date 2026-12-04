@@ -116,7 +116,7 @@ async function fetchFeedLive(f: Src): Promise<Article[]> {
     const res = await fetch(f.url, {
       next: { revalidate: REVALIDATE },
       headers: { "User-Agent": "Mozilla/5.0 (compatible; NaatrisaiBot/1.0; +https://naatrisai.in)", Accept: "application/rss+xml, application/xml, text/xml" },
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return [];
     const xml = await res.text();
@@ -238,11 +238,11 @@ async function gather(srcs: Src[]) {
   await snapPrime(srcs.map((x) => fetchFeed.key(x)));
   const results = await Promise.all(srcs.map(fetchFeed));
   const ok = srcs.map((s, i) => ({ source: s.source, url: s.url, count: results[i].length }));
-  return { articles: interleave(dedupe(results.flat())), status: ok };
+  return { articles: interleave(dedupe(results.flatMap((r) => r.slice(0, 25)))), status: ok };
 }
 
 export type FeedResult = { articles: Article[]; status: { source: string; url: string; count: number }[]; fetchedAt: string };
-const wrapLive = async (srcs: Src[]): Promise<FeedResult> => { const g = await gather(srcs); return { ...g, articles: g.articles.slice(0, 700), fetchedAt: new Date().toISOString() }; };
+const wrapLive = async (srcs: Src[]): Promise<FeedResult> => { const g = await gather(srcs); return { ...g, articles: g.articles.slice(0, 450), fetchedAt: new Date().toISOString() }; };
 /** Merged + deduped + ranked result for a list of feeds; precomputed by cron (`grp:*`), read-only on request paths. */
 export const wrap = snap("grp", wrapLive, (srcs: Src[]) => hash(srcs.map((x) => x.url).join("|")));
 
