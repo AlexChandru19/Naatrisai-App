@@ -87,6 +87,8 @@ export function snap<A extends unknown[], R>(name: string, fn: (...a: A) => Prom
     }
     const hit = await snapGet<R>(k);
     if (hit !== null) return hit;
+    // inside a refresh task, nested data functions (e.g. a stock page's chart) may fetch live; feed/grp merges never do
+    if (s?.live && name !== "feed" && name !== "grp") return fn(...a);
     return als.run({ ...(s ?? {}), offline: true }, () => fn(...a));
   };
   const refresh = (...a: A) => als.run({ live: key(...a), cache: new Map() }, () => run(...a)) as Promise<R | null>;

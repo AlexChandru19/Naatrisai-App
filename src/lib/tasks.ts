@@ -56,7 +56,7 @@ export async function runTask(id: string): Promise<R> {
     if (arg === "sports") return done(await getSports.refresh());
     if (arg === "videos") return done(await getVideos.refresh());
     if (arg === "live") { const v = await getVideos(); return done(await getLiveInfo.refresh(v)); }
-    if (arg === "alerts") return done(await getAlerts.refresh());
+    if (arg === "alerts") { await getAlerts.refresh(); return { ok: true }; }
     if (arg === "holidays") return done(await getHolidays.refresh());
     if (arg === "otd") return done(await getOnThisDay.refresh());
     if (arg === "tnpsc") return done(await getTnpsc.refresh());
