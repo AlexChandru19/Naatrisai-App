@@ -1,7 +1,6 @@
 import "server-only";
 import { generateText, Output, gateway, type LanguageModel } from "ai";
 import { z } from "zod";
-import { getCache } from "@vercel/functions";
 import type { Article } from "./types";
 
 /**
@@ -22,7 +21,15 @@ export type AiLang = "ta" | "en";
 export type AiResult = { feature: Feature; lang: AiLang; data: Record<string, unknown>; model: string; at: string; cached?: boolean };
 export type AiError = { error: "disabled" | "not_configured" | "quota" | "busy" | "rate_limited" | "not_found" | "bad_request" | "failed"; detail?: string };
 
-const cache = () => getCache({ namespace: "naatrisai-ai" });
+// Vercel Runtime Cache is not available off Vercel. Use a small per-isolate in-memory cache with the same
+// get/set(ttl) shape so the AI helpers keep working (best-effort) and never throw.
+type Entry = { v: unknown; exp: number };
+const mem = new Map<string, Entry>();
+const memCache = {
+  async get(k: string) { const e = mem.get(k); if (!e) return null; if (e.exp < Date.now()) { mem.delete(k); return null; } return e.v; },
+  async set(k: string, v: unknown, o?: { ttl?: number; name?: string; tags?: string[] }) { if (mem.size > 500) mem.clear(); mem.set(k, { v, exp: Date.now() + (o?.ttl ?? 600) * 1000 }); },
+};
+const cache = () => memCache;
 const istDay = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const LANG_NAME: Record<AiLang, string> = { ta: "Tamil (தமிழ்), natural modern news Tamil", en: "English, plain and simple" };
 const istTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " IST" : "time unknown");
