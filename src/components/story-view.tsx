@@ -24,7 +24,7 @@ export function CoverageMeter({ c, compact = false }: { c: ReturnType<typeof cov
       <div className={`flex overflow-hidden rounded-full ${compact ? "h-2" : "h-4"}`} role="img" aria-label={keys.map((k) => `${BUCKETS[k].en} ${c[k]}`).join(", ")}>
         {keys.map((k) => <div key={k} style={{ width: `${(c[k] / c.total) * 100}%`, background: BUCKETS[k].c }} />)}
       </div>
-      {!compact && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{(Object.keys(BUCKETS) as Bucket[]).map((k) => <span key={k} className={c[k] ? "" : "opacity-40"}><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: BUCKETS[k].c }} />{ta ? BUCKETS[k].ta : BUCKETS[k].en}: <b>{c[k]}</b></span>)}</div>}
+      {!compact && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{(Object.keys(BUCKETS) as Bucket[]).map((k) => <span key={k} className={c[k] ? "" : "opacity-70"}><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: BUCKETS[k].c }} />{ta ? BUCKETS[k].ta : BUCKETS[k].en}: <b>{c[k]}</b></span>)}</div>}
     </div>
   );
 }
@@ -40,7 +40,7 @@ export function StoryView({ data }: { data: Coverage }) {
     <div className="mt-4 space-y-6">
       <section className="overflow-hidden rounded-3xl border border-ink-100 bg-white dark:border-white/10 dark:bg-ink-900">
         <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
-          <Thumb a={lead} className="aspect-[16/9] h-full w-full" />
+          <Thumb a={lead} priority className="aspect-[16/9] h-full w-full" />
           <div className="space-y-3 p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-peacock-600 dark:text-teal-300">🧭 {ta ? "முழு கவரேஜ்" : "Full coverage"}</p>
             <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{lead.title}</h1>

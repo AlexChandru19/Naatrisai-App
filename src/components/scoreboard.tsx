@@ -60,7 +60,7 @@ export function Scoreboard({ leagues, compact = false }: { leagues: League[]; co
         if (compact && !games.length) return null;
         return (
           <section key={l.key} className="rounded-2xl border border-ink-100 bg-white p-3 dark:border-white/10 dark:bg-ink-900">
-            <h3 className="mb-1 flex items-center gap-2 px-2 font-extrabold">{l.emoji} {ta ? l.ta : l.en}{live && <span className="live-dot text-xs text-red-600">●</span>}</h3>
+            <h3 className="mb-1 flex items-center gap-2 px-2 font-extrabold">{l.emoji} {ta ? l.ta : l.en}{live && <span className="live-dot text-xs text-red-700">●</span>}</h3>
             {l.event && <p className="px-2 text-xs opacity-65">{l.event}</p>}
             <div className="divide-y divide-ink-100 dark:divide-white/10">
               {games.map((g) => l.kind === "team" ? <TeamGame key={g.id} g={g} ta={ta} /> : <SidesGame key={g.id} g={g} ta={ta} f1={l.kind === "f1"} />)}

@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/:path((?!api/).*)", has: [{ type: "host", value: "naatrisai.vercel.app" }], destination: "https://naatrisai.in/:path", permanent: true }];
   },
+  // The page lives in src/app/coverage-lens (a folder literally named "coverage" gets swept away by tooling
+  // that treats it as test-coverage output); the public URL stays /coverage.
+  async rewrites() {
+    return [{ source: "/coverage", destination: "/coverage-lens" }];
+  },
   serverExternalPackages: ["harfbuzzjs", "@resvg/resvg-js"],
   outputFileTracingIncludes: { "/og": ["./assets/**/*", "./node_modules/harfbuzzjs/dist/*.wasm"] },
   turbopack: {

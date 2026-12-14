@@ -28,7 +28,7 @@ function Chg({ v, d = 0, unit = "₹", pct }: { v?: number; d?: number; unit?: s
   if (v === undefined || !Number.isFinite(v)) return null;
   if (Math.abs(v) < 1e-9) return <span className="text-xs font-bold opacity-60">● 0</span>;
   const up = v > 0;
-  return <span className={`text-xs font-bold ${up ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{up ? "▲" : "▼"} {unit}{fmt(Math.abs(v), d)}{pct !== undefined ? ` (${fmt(Math.abs(pct))}%)` : ""}</span>;
+  return <span className={`text-xs font-bold ${up ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{up ? "▲" : "▼"} {unit}{fmt(Math.abs(v), d)}{pct !== undefined ? ` (${fmt(Math.abs(pct))}%)` : ""}</span>;
 }
 function Src({ children }: { children: React.ReactNode }) { return <p className="mt-3 text-[11px] leading-snug opacity-65">{children}</p>; }
 
@@ -185,13 +185,13 @@ function QuoteTile({ q }: { q: Quote }) {
       {href && <Link href={href} className="absolute inset-0 z-10 rounded-xl" aria-label={`${lang === "ta" ? q.ta : q.en} — ${lang === "ta" ? "விவரம்" : "details"}`} />}
       <div className="flex items-start justify-between gap-1"><div className="text-xs font-bold leading-tight opacity-80">{lang === "ta" ? q.ta : q.en}</div><Spark v={q.spark} up={vix ? !up : up} /></div>
       <div className="text-lg font-black tabular-nums">{fmt(q.price)}</div>
-      <div className={`text-xs font-bold tabular-nums ${(vix ? !up : up) ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div>
+      <div className={`text-xs font-bold tabular-nums ${(vix ? !up : up) ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div>
     </li>
   );
 }
 function Row({ x }: { x: Movers["gainers"][number] }) {
   return (
-  <li className="flex items-center justify-between gap-2 py-1.5 text-sm"><Link href={`/markets/stock/${encodeURIComponent(x.sym)}`} className="min-w-0 truncate hover:underline"><b>{x.sym}</b> <span className="text-xs opacity-60">{x.name}</span></Link><span className="shrink-0 text-right tabular-nums">{fmt(x.price)} <span className={`text-xs font-bold ${x.pct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{x.pct >= 0 ? "+" : ""}{fmt(x.pct)}%</span></span></li>
+  <li className="flex items-center justify-between gap-2 py-1.5 text-sm"><Link href={`/markets/stock/${encodeURIComponent(x.sym)}`} className="min-w-0 truncate hover:underline"><b>{x.sym}</b> <span className="text-xs opacity-60">{x.name}</span></Link><span className="shrink-0 text-right tabular-nums">{fmt(x.price)} <span className={`text-xs font-bold ${x.pct >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{x.pct >= 0 ? "+" : ""}{fmt(x.pct)}%</span></span></li>
   );
 }
 

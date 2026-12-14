@@ -67,7 +67,7 @@ async function fetchFeed(f: Src): Promise<Article[]> {
   try {
     const res = await fetch(f.url, {
       next: { revalidate: REVALIDATE },
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; NaatrisaiBot/1.0; +https://naatrisai.vercel.app)", Accept: "application/rss+xml, application/xml, text/xml" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; NaatrisaiBot/1.0; +https://naatrisai.in)", Accept: "application/rss+xml, application/xml, text/xml" },
       signal: AbortSignal.timeout(9000),
     });
     if (!res.ok) return [];
@@ -127,6 +127,11 @@ const sameStory = (a: Set<string>, b: Set<string>) => {
   const { inter, sim } = overlap(a, b);
   return (sim >= 0.6 && inter >= 3) || (sim >= 0.85 && inter >= 2);
 };
+/** Two dated reports more than 5 days apart are never the same story (stops old feed items joining today's cluster). */
+const STORY_GAP_MS = 5 * 86400e3;
+const near = (a: Article, b: Article) => !a.publishedAt || !b.publishedAt || Math.abs(Date.parse(a.publishedAt) - Date.parse(b.publishedAt)) <= STORY_GAP_MS;
+/** Headline similarity for callers outside this module (e.g. matching fact-checks to a story). */
+export const similarTitles = (a: string, b: string) => { const { inter, sim } = overlap(tokens(a), tokens(b)); return (sim >= 0.5 && inter >= 3) || (sim >= 0.8 && inter >= 2); };
 const version = (a: Article): Version => ({ source: a.source, title: a.title, link: a.link, lang: a.lang, publishedAt: a.publishedAt });
 const quality = (a: Article) => (a.image ? 2 : 0) + credibility(a.source) + Math.min(1, a.summary.length / 200);
 function merge(x: Article, y: Article): Article {
@@ -158,7 +163,7 @@ export function dedupe(list: Article[]): Article[] {
     const known = byId.get(a.id);
     if (known !== undefined) { out[known].a = merge(out[known].a, a); continue; }
     const t = tokens(a.title);
-    const i = out.findIndex((o) => sameStory(o.t, t));
+    const i = out.findIndex((o) => sameStory(o.t, t) && near(o.a, a));
     if (i >= 0) { out[i].a = merge(out[i].a, a); byId.set(a.id, i); continue; }
     byId.set(a.id, out.length);
     out.push({ a, t });
@@ -167,14 +172,18 @@ export function dedupe(list: Article[]): Article[] {
 }
 const interleave = (list: Article[]) => rank(list);
 
-async function gather(srcs: Src[]) {
+/** News older than this is dropped at ingest, so stale feed items can't resurface in live lists. */
+export const MAX_AGE_H = 96;
+async function gather(srcs: Src[], maxAgeH = MAX_AGE_H) {
   const results = await Promise.all(srcs.map(fetchFeed));
   const ok = srcs.map((s, i) => ({ source: s.source, url: s.url, count: results[i].length }));
-  return { articles: interleave(dedupe(results.flat())), status: ok };
+  const cutoff = Date.now() - maxAgeH * 3600e3;
+  const fresh = results.flat().filter((a) => !a.publishedAt || Date.parse(a.publishedAt) >= cutoff);
+  return { articles: interleave(dedupe(fresh)), status: ok };
 }
 
 export type FeedResult = { articles: Article[]; status: { source: string; url: string; count: number }[]; fetchedAt: string };
-const wrap = async (srcs: Src[]): Promise<FeedResult> => ({ ...(await gather(srcs)), fetchedAt: new Date().toISOString() });
+const wrap = async (srcs: Src[], maxAgeH = MAX_AGE_H): Promise<FeedResult> => ({ ...(await gather(srcs, maxAgeH)), fetchedAt: new Date().toISOString() });
 
 export const getAll = () => wrap(FEEDS);
 export const getSection = (s: Section) => wrap(SECTION_FEEDS(s));
@@ -266,6 +275,7 @@ export async function search(q: string): Promise<FeedResult & { alias?: SearchAl
 
 // ---- Full coverage for one story: every outlet's version + a timeline ----
 export type Coverage = { lead: Article | null; versions: (Version & { image?: string | null; summary?: string })[]; related: Article[]; more?: Article[]; fetchedAt: string };
+const STORY_WINDOW_MS = 7 * 86400e3;
 const keyQuery = (title: string) => [...tokens(title)].filter((w) => !/^\d+$/.test(w)).slice(0, 8).join(" ");
 
 export async function getStory(id: string, hint?: { title: string; link: string; source: string; lang: "ta" | "en" }): Promise<Coverage> {
@@ -286,9 +296,12 @@ export async function getStory(id: string, hint?: { title: string; link: string;
   const all = new Map<string, Coverage["versions"][number]>();
   const push = (v: Coverage["versions"][number]) => { if (!all.has(v.link)) all.set(v.link, v); };
   push({ ...version(lead), image: lead.image, summary: lead.summary });
-  for (const v of lead.cluster ?? []) push(v);
+  // Only reports within a week of this story count: search results can surface years-old items with similar words.
+  const anchor = lead.publishedAt ? Date.parse(lead.publishedAt) : Date.now();
+  const inWindow = (v: { publishedAt: string | null }) => !!v.publishedAt && Math.abs(Date.parse(v.publishedAt) - anchor) <= STORY_WINDOW_MS;
+  for (const v of lead.cluster ?? []) if (!v.publishedAt || inWindow(v)) push(v);
   const flat = [...pool.articles, ...more.articles].flatMap((a) => [{ ...version(a), image: a.image, summary: a.summary }, ...(a.cluster ?? [])]);
-  for (const v of flat) if (close(v.title)) push(v);
+  for (const v of flat) if (inWindow(v) && close(v.title)) push(v);
   const versions = [...all.values()].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, 40);
   const topic = lead.topics[0];
   const related = pool.articles.filter((a) => a.id !== lead!.id && !all.has(a.link) && !a.soft && (
@@ -306,7 +319,7 @@ export async function getJobsNews(): Promise<FeedResult> {
   const res = await wrap([
     { url: gnSearch("TNPSC OR TRB OR TNUSRB OR வேலைவாய்ப்பு OR தேர்வு முடிவு", "ta"), source: "Google செய்திகள்", lang: "ta", section: "tamilnadu" },
     { url: gnSearch("TNPSC OR UPSC OR SSC OR RRB OR IBPS recruitment OR exam result OR admit card", "en"), source: "Google News", lang: "en", section: "india" },
-  ]);
+  ], 10 * 24);
   return { ...res, articles: res.articles.filter((a) => JOB_WORDS.test(a.title) && (!a.publishedAt || Date.now() - Date.parse(a.publishedAt) < 10 * 86400e3)).map((a) => ({ ...a, topics: a.topics.includes("education") ? a.topics : [...a.topics, "education"] })) };
 }
 
@@ -321,7 +334,7 @@ export const FACTCHECKERS = [
   { url: "https://www.vishvasnews.com/english/feed/", source: "Vishvas News", lang: "en", home: "https://www.vishvasnews.com/english/" },
 ] as const;
 export async function getFactChecks(): Promise<FeedResult> {
-  const res = await wrap(FACTCHECKERS.map((f) => ({ url: f.url, source: f.source, lang: f.lang as Lang, section: (f.lang === "ta" ? "tamilnadu" : "india") as Section })));
+  const res = await wrap(FACTCHECKERS.map((f) => ({ url: f.url, source: f.source, lang: f.lang as Lang, section: (f.lang === "ta" ? "tamilnadu" : "india") as Section })), 21 * 24);
   const fresh = res.articles.filter((a) => !a.publishedAt || Date.now() - Date.parse(a.publishedAt) < 21 * 86400e3);
   fresh.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
   return { ...res, articles: fresh };

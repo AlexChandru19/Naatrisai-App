@@ -26,6 +26,8 @@ import { AlertBanner } from "@/components/alerts-view";
 import { VideoStrip } from "@/components/video-strip";
 import { TownCard } from "@/components/town-card";
 import { HolidayList, OnThisDay } from "@/components/calendar-view";
+import { fourDirections } from "@/lib/directions";
+import { DirectionsTeaser } from "@/components/four-directions";
 
 export const revalidate = 300;
 
@@ -47,6 +49,7 @@ export default async function Home() {
   const tn = rest.filter((a) => a.section === "tamilnadu");
   const india = rest.filter((a) => a.section === "india");
   const world = rest.filter((a) => a.section === "world");
+  const directions = fourDirections(articles, 3).map((d) => ({ ...d, a: { ...d.a, summary: "", cluster: undefined } }));
   return (
     <>
       <h1 className="sr-only">நாற்றிசை — தமிழ்நாடு, இந்தியா, உலகச் செய்திகள் · Naatrisai — Tamil Nadu, India and world news</h1>
@@ -63,10 +66,12 @@ export default async function Home() {
       <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
         <Link href="/briefing" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">☀️ <L ta="இன்றைய சுருக்கம்" en="Daily briefing" /></Link>
         <Link href="/for-you" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">✨ <L ta="உங்களுக்காக" en="For You" /></Link>
+        <Link href="/four-directions" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">🧭 <L ta="நாற்றிசைப் பார்வை" en="Four-Directions View" /></Link>
         <Link href="/coverage" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">⚖️ <L ta="கவரேஜ் பார்வை" en="Coverage lens" /></Link>
         <Link href="/live" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">📺 <L ta="நேரலை டிவி" en="Live TV" /></Link>
         <Link href="/map" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">🗺️ <L ta="செய்தி வரைபடம்" en="News map" /></Link>
       </div>
+      <DirectionsTeaser list={directions} />
       <Strip title={{ ta: "🛕 தமிழ்நாடு", en: "🛕 Tamil Nadu" }} href="/tamilnadu" items={cap(tn)} accent="#c8321a" />
       <Strip title={{ ta: "🇮🇳 இந்தியா", en: "🇮🇳 India" }} href="/india" items={cap(india)} accent="#f0a500" />
       <Strip title={{ ta: "🌍 உலகம்", en: "🌍 World" }} href="/world" items={cap(world)} accent="#0e8f8a" />
@@ -74,7 +79,7 @@ export default async function Home() {
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div>
           <h2 className="mb-3 text-xl font-extrabold sm:text-2xl">⚡ <L ta="அண்மைச் செய்திகள்" en="Latest stories" /></h2>
-          <Explorer articles={rest.slice(0, 160)} fetchedAt={fetchedAt} />
+          <Explorer articles={rest.slice(0, 100)} fetchedAt={fetchedAt} />
         </div>
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <TownCard fuelBy={fuelByDistrict(fuel.cities)} gold={bullion.cities.find((c) => /chennai/i.test(c.city))} alerts={alerts.tn} items={local} />

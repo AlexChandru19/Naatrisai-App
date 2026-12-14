@@ -198,3 +198,13 @@ html[data-theme="hc"] [data-heatmap] a { filter: brightness(.78) contrast(1.1); 
 
 /* Grid items may shrink below their content's min width (prevents sideways overflow on 360px phones). */
 .grid > * { min-width: 0; }
+
+/* Topic names in their topic colour, darkened/lightened enough for 4.5:1 text contrast. */
+.topic-ink { color: color-mix(in srgb, var(--chip) 62%, #000); }
+.dark .topic-ink { color: color-mix(in srgb, var(--chip) 50%, #fff); }
+html[data-theme="hc"] .topic-ink { color: #000; }
+
+/* Host badge (Netlify free plan adds a fixed "Powered by Netlify" frame at the bottom-right).
+   We never move or hide the badge; instead the mobile tab bar grows a bottom band so the tabs sit above it. */
+html.host-badge nav[data-tabbar] { padding-bottom: calc(env(safe-area-inset-bottom) + 60px); }
+html.host-badge main { padding-bottom: 10rem; }

@@ -5,7 +5,7 @@ import { usePrefs } from "./providers";
 
 const AWAY_MS = 90_000; // refresh when the tab comes back after 1.5+ minutes away
 const POLL_MS = 5 * 60_000; // and check quietly every 5 minutes while visible
-const LISTS = /^\/($|tamilnadu|india|world|for-you|trending|topic|briefing|developing|coverage|markets\/news)/;
+const LISTS = /^\/($|tamilnadu|india|world|for-you|trending|topic|briefing|developing|coverage|four-directions|markets\/news)/;
 
 async function latest(): Promise<string[] | null> {
   try { const r = await fetch("/api/latest", { cache: "no-store" }); return r.ok ? ((await r.json()).ids as string[]) : null; } catch { return null; }

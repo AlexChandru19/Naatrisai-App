@@ -9,13 +9,13 @@ import { CardDeck } from "./card-deck";
 
 const PAGE = 18;
 
-export function Explorer({ articles, fetchedAt, showTopics = true, emptyHint }: { articles: Article[]; fetchedAt: string; showTopics?: boolean; emptyHint?: { ta: string; en: string } }) {
+export function Explorer({ articles, fetchedAt, showTopics = true, emptyHint, initialSort = "top" }: { articles: Article[]; fetchedAt: string; showTopics?: boolean; emptyHint?: { ta: string; en: string }; initialSort?: "top" | "latest" }) {
   const { lang, content, setContent, view, setView, prevVisit, isHidden, read, hideRead, setHideRead } = usePrefs();
   const [fresh, setFresh] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [topic, setTopic] = useState<string | null>(null);
-  const [sort, setSort] = useState<"top" | "latest">("top");
+  const [sort, setSort] = useState<"top" | "latest">(initialSort);
   const [limit, setLimit] = useState(PAGE);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -24,6 +24,13 @@ export function Explorer({ articles, fetchedAt, showTopics = true, emptyHint }: 
     const t = setInterval(() => router.refresh(), 5 * 60_000);
     return () => clearInterval(t);
   }, [router]);
+  // A page served from an old cache (first visit after a quiet spell) triggers a background rebuild;
+  // pull the fresh copy a few seconds later instead of showing yesterday's list.
+  useEffect(() => {
+    if (Date.now() - Date.parse(fetchedAt) < 10 * 60_000) return;
+    const t = setTimeout(() => router.refresh(), 8000);
+    return () => clearTimeout(t);
+  }, [fetchedAt, router]);
   useEffect(() => { setRefreshing(false); }, [fetchedAt]); // eslint-disable-line react-hooks/set-state-in-effect
   useEffect(() => {
     const on = () => { setFresh(true); setLimit(PAGE); ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };

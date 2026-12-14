@@ -170,10 +170,11 @@ export function L({ ta, en }: { ta: string; en: string }) {
 }
 
 /** Outbound link to the publisher that also records the story in local reading history. */
-export function ALink({ a, className, children, title, ...rest }: { a: Article; className?: string; children: React.ReactNode; title?: string; "data-thumb"?: boolean }) {
+/** `decorative`: a duplicate link (e.g. the thumbnail next to the headline link) — hidden from screen readers and skipped by Tab. */
+export function ALink({ a, className, children, title, decorative, ...rest }: { a: Article; className?: string; children: React.ReactNode; title?: string; decorative?: boolean; "data-thumb"?: boolean }) {
   const { markRead, read } = usePrefs();
   return (
-    <a href={a.link} target="_blank" rel="noopener noreferrer" className={className} title={title} data-thumb={rest["data-thumb"] ? "" : undefined} data-read={read[a.id] ? "" : undefined} onClick={() => markRead(a)} onAuxClick={() => markRead(a)}>
+    <a href={a.link} target="_blank" rel="noopener noreferrer" className={className} title={title} aria-hidden={decorative || undefined} tabIndex={decorative ? -1 : undefined} data-thumb={rest["data-thumb"] ? "" : undefined} data-read={read[a.id] ? "" : undefined} onClick={() => markRead(a)} onAuxClick={() => markRead(a)}>
       {children}
     </a>
   );

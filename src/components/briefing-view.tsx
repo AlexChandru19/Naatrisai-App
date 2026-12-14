@@ -36,7 +36,7 @@ export function BriefingList({ title, items, start }: { title: { ta: string; en:
               <ALink a={a} className="block"><h3 className="text-[16px] font-bold leading-snug hover:underline">{a.title}</h3></ALink>
               {a.summary && <p className="mt-0.5 line-clamp-2 text-sm opacity-75">{a.summary}</p>}
             </div>
-            <ALink a={a} className="fx-lite hidden shrink-0 overflow-hidden rounded-xl sm:block"><Thumb a={a} className="h-20 w-28" /></ALink>
+            <ALink a={a} decorative className="fx-lite hidden shrink-0 overflow-hidden rounded-xl sm:block"><Thumb a={a} className="h-20 w-28" /></ALink>
           </li>
         ))}
       </ol>

@@ -20,7 +20,7 @@ export default async function TN() {
       <Ticker items={tickerPick(all)} />
       {lead && <Hero lead={lead} side={side} />}
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div><Explorer articles={articles.slice(0, 240)} fetchedAt={fetchedAt} /></div>
+        <div><Explorer initialSort="latest" articles={articles.slice(0, 240)} fetchedAt={fetchedAt} /></div>
         <aside className="order-first space-y-4 lg:order-none lg:sticky lg:top-24 lg:self-start">
           <DistrictPicker compact />
           <div className="hidden lg:block"><WeatherWidget /></div>

@@ -10,7 +10,7 @@ import { TimeAgo } from "./time-ago";
 import { ArticleActions } from "./actions";
 import { SourcesBadge } from "./sources-badge";
 
-export function Thumb({ a, className = "" }: { a: Article; className?: string }) {
+export function Thumb({ a, className = "", priority = false }: { a: Article; className?: string; priority?: boolean }) {
   const { lite } = usePrefs();
   const [err, setErr] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
@@ -24,7 +24,7 @@ export function Thumb({ a, className = "" }: { a: Article; className?: string })
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img ref={ref} src={a.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setErr(true)} className={`bg-ink-100 object-cover dark:bg-ink-800 ${className}`} />;
+  return <img ref={ref} src={a.image} alt="" loading={priority ? "eager" : "lazy"} decoding={priority ? "sync" : "async"} fetchPriority={priority ? "high" : "auto"} referrerPolicy="no-referrer" onError={() => setErr(true)} className={`bg-ink-100 object-cover dark:bg-ink-800 ${className}`} />;
 }
 
 export function Tags({ a, max = 3 }: { a: Article; max?: number }) {
@@ -69,7 +69,7 @@ export function ArticleCard({ a, i = 0 }: { a: Article; i?: number }) {
   if (isHidden(a)) return null;
   return (
     <article data-card tabIndex={-1} className="fade-up group outline-none focus:ring-4 focus:ring-manjal-400/60 flex gap-3 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-kumkum-600/5 sm:flex-col sm:gap-0 sm:p-0 dark:border-white/10 dark:bg-ink-900" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
-      <ALink a={a} className="block shrink-0 overflow-hidden rounded-xl sm:rounded-b-none sm:rounded-t-2xl" data-thumb>
+      <ALink a={a} decorative className="block shrink-0 overflow-hidden rounded-xl sm:rounded-b-none sm:rounded-t-2xl" data-thumb>
         <Thumb a={a} className="h-24 w-28 transition duration-500 group-hover:scale-105 sm:aspect-[16/9] sm:h-auto sm:w-full" />
       </ALink>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:p-4">

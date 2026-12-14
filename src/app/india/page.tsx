@@ -20,7 +20,7 @@ export default async function India() {
       {lead && <Hero lead={lead} side={side} />}
       <div className="mt-5"><StateGrid /></div>
       <h2 className="mb-3 mt-8 text-xl font-extrabold">🇮🇳 தேசியச் செய்திகள் · National</h2>
-      <Explorer articles={articles.slice(0, 240)} fetchedAt={fetchedAt} />
+      <Explorer initialSort="latest" articles={articles.slice(0, 240)} fetchedAt={fetchedAt} />
     </>
   );
 }

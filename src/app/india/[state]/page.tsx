@@ -24,7 +24,7 @@ export default async function StatePage({ params }: { params: Promise<{ state: s
   return (
     <>
       <PageTitle emoji="🗺️" ta={`${s.ta} செய்திகள்`} en={`${s.en} News`} subTa={`இந்தியா › ${s.ut ? "யூனியன் பிரதேசம்" : "மாநிலம்"} › ${s.ta} · ${articles.length} செய்திகள்`} subEn={`India › ${s.ut ? "Union Territory" : "State"} › ${s.en} · ${articles.length} stories`}><FollowButton kind="states" value={s.slug} /></PageTitle>
-      <div className="mt-5"><Explorer articles={articles.slice(0, 200)} fetchedAt={fetchedAt} /></div>
+      <div className="mt-5"><Explorer initialSort="latest" articles={articles.slice(0, 200)} fetchedAt={fetchedAt} /></div>
       <div className="mt-8"><StateGrid active={state} /></div>
     </>
   );

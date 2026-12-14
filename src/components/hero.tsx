@@ -9,9 +9,9 @@ import { ArticleActions } from "./actions";
 export function Hero({ lead, side }: { lead: Article; side: Article[] }) {
   return (
     <section className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-      <article className="fade-up group relative overflow-hidden rounded-3xl bg-ink-900 text-white shadow-xl">
-        <ALink a={lead} className="block">
-          <Thumb a={lead} className="aspect-[16/10] w-full opacity-90 transition duration-700 group-hover:scale-105 sm:aspect-[16/9]" />
+      <article className="group relative overflow-hidden rounded-3xl bg-ink-900 text-white shadow-xl">
+        <ALink a={lead} decorative className="block">
+          <Thumb a={lead} priority className="aspect-[16/10] w-full opacity-90 transition duration-700 group-hover:scale-105 sm:aspect-[16/9]" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
         </ALink>
         <div className="absolute inset-x-0 bottom-0 space-y-2 p-4 sm:p-6">
@@ -24,7 +24,7 @@ export function Hero({ lead, side }: { lead: Article; side: Article[] }) {
       <div className="grid gap-3">
         {side.map((a, i) => (
           <article key={a.id} className="fade-up group flex gap-3 rounded-2xl border border-ink-100 bg-white p-2.5 transition hover:shadow-md dark:border-white/10 dark:bg-ink-900" style={{ animationDelay: `${(i + 1) * 70}ms` }}>
-            <ALink a={a} className="shrink-0 overflow-hidden rounded-xl"><Thumb a={a} className="h-20 w-24 transition duration-500 group-hover:scale-105" /></ALink>
+            <ALink a={a} decorative className="shrink-0 overflow-hidden rounded-xl"><Thumb a={a} className="h-20 w-24 transition duration-500 group-hover:scale-105" /></ALink>
             <div className="min-w-0 space-y-1">
               <SourceLine a={a} />
               <ALink a={a}><h3 className="line-clamp-3 text-[15px] font-bold leading-snug group-hover:text-kumkum-700 dark:group-hover:text-manjal-400">{a.title}</h3></ALink>
@@ -51,7 +51,7 @@ export function Strip({ title, href, items, accent }: { title: { ta: string; en:
       <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 sm:-mx-5 sm:px-5">
         {list.map((a) => (
           <article key={a.id} className="group flex w-64 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-ink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg dark:border-white/10 dark:bg-ink-900">
-            <ALink a={a} className="overflow-hidden"><Thumb a={a} className="aspect-[16/9] w-full transition duration-500 group-hover:scale-105" /></ALink>
+            <ALink a={a} decorative className="overflow-hidden"><Thumb a={a} className="aspect-[16/9] w-full transition duration-500 group-hover:scale-105" /></ALink>
             <div className="flex flex-1 flex-col gap-1.5 p-3">
               <SourceLine a={a} />
               <ALink a={a}><h3 className="line-clamp-3 text-[15px] font-bold leading-snug">{a.title}</h3></ALink>

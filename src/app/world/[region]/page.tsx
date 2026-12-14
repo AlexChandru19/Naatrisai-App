@@ -23,7 +23,7 @@ export default async function RegionPage({ params }: { params: Promise<{ region:
     <>
       <PageTitle emoji={r.emoji} ta={`${r.ta} செய்திகள்`} en={`${r.en} News`} subTa={`உலகம் › ${r.ta} · ${articles.length} செய்திகள்`} subEn={`World › ${r.en} · ${articles.length} stories`} />
       <div className="mt-4"><RegionPicker active={region} /></div>
-      <div className="mt-4"><Explorer articles={articles.slice(0, 200)} fetchedAt={fetchedAt} /></div>
+      <div className="mt-4"><Explorer initialSort="latest" articles={articles.slice(0, 200)} fetchedAt={fetchedAt} /></div>
     </>
   );
 }
