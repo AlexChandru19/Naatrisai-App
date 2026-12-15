@@ -6,7 +6,17 @@ import { ALink } from "./providers";
 import { Thumb, SourceLine, Tags } from "./article-card";
 import { ArticleActions } from "./actions";
 
-export function Hero({ lead, side }: { lead: Article; side: Article[] }) {
+export function Hero({ lead, side, ranked = false, pool = [] }: { lead: Article; side: Article[]; ranked?: boolean; pool?: Article[] }) {
+  const { content, ready } = usePrefs();
+  // Feed language (device setting): in Tamil-only / English-only mode the top five come from that language.
+  let L0 = lead, S = side;
+  if (ready && content !== "all") {
+    const ok = (a: Article) => a.lang === content;
+    const all = [lead, ...side, ...pool].filter((a, i, arr) => ok(a) && arr.findIndex((x) => x.id === a.id) === i);
+    if (all.length) { L0 = all[0]; S = all.slice(1, 1 + Math.max(side.length, 4)); }
+  }
+  lead = L0; side = S;
+  const num = "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-manjal-400 text-sm font-black text-ink-900 shadow";
   return (
     <section className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
       <article className="group relative overflow-hidden rounded-3xl bg-ink-900 text-white shadow-xl">
@@ -15,7 +25,10 @@ export function Hero({ lead, side }: { lead: Article; side: Article[] }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
         </ALink>
         <div className="absolute inset-x-0 bottom-0 space-y-2 p-4 sm:p-6">
-          <div className="text-white/85 [&>div]:!text-white/85 [&_b]:!text-manjal-300"><SourceLine a={lead} dark /></div>
+          <div className="flex items-center gap-2">
+            {ranked && <span className={num} aria-label="1">1</span>}
+            <div className="text-white/85 [&>div]:!text-white/85 [&_b]:!text-manjal-300"><SourceLine a={lead} dark /></div>
+          </div>
           <ALink a={lead}><h2 className="text-xl font-extrabold leading-tight drop-shadow sm:text-3xl">{lead.title}</h2></ALink>
           {lead.summary && <p className="line-clamp-2 hidden max-w-2xl text-sm text-white/80 sm:block">{lead.summary}</p>}
           <div className="-ml-2 flex items-center [&_button]:text-white [&_button:hover]:bg-white/15"><ArticleActions a={lead} /></div>
@@ -25,6 +38,7 @@ export function Hero({ lead, side }: { lead: Article; side: Article[] }) {
         {side.map((a, i) => (
           <article key={a.id} className="fade-up group flex gap-3 rounded-2xl border border-ink-100 bg-white p-2.5 transition hover:shadow-md dark:border-white/10 dark:bg-ink-900" style={{ animationDelay: `${(i + 1) * 70}ms` }}>
             <ALink a={a} decorative className="shrink-0 overflow-hidden rounded-xl"><Thumb a={a} className="h-20 w-24 transition duration-500 group-hover:scale-105" /></ALink>
+            {ranked && <span className={num + " mt-1"} aria-label={String(i + 2)}>{i + 2}</span>}
             <div className="min-w-0 space-y-1">
               <SourceLine a={a} />
               <ALink a={a}><h3 className="line-clamp-3 text-[15px] font-bold leading-snug group-hover:text-kumkum-700 dark:group-hover:text-manjal-400">{a.title}</h3></ALink>

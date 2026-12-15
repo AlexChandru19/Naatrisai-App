@@ -245,7 +245,7 @@ export function DailyRates({ b, f, m, status, strip = false }: { b: Bullion; f: 
     if (nifty) chips.push(["NIFTY 50", fmt(nifty.price), nifty.change, 2]);
     if (sensex) chips.push(["SENSEX", fmt(sensex.price), sensex.change, 2]);
     return (
-      <Link href="/markets" className="mt-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-ink-100 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-ink-900" aria-label={ta ? "இன்றைய விலைகள் — விவரம்" : "Today’s rates — details"}>
+      <Link href="/markets" className="mt-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-ink-100 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-ink-900">
         <span className="shrink-0 font-extrabold">🪙⛽📈</span>
         {status && <span className="shrink-0"><StatusBadge s={status} /></span>}
         {chips.map(([l, v, ch, d]) => <span key={l} className="flex shrink-0 items-baseline gap-1 whitespace-nowrap border-l border-ink-100 pl-2 dark:border-white/10"><span className="text-xs font-bold opacity-70">{l}</span> <b className="tabular-nums">{v}</b> <Chg v={ch} d={d} unit={l.startsWith("NIFTY") || l.startsWith("SENSEX") ? "" : "₹"} /></span>)}

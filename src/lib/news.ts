@@ -91,12 +91,15 @@ async function fetchFeed(f: Src): Promise<Article[]> {
       link = decode(link.trim());
       const d = new Date(text(it.pubDate) || text(it.published) || text(it.updated) || text(it["dc:date"]));
       const publishedAt = isNaN(d.getTime()) ? null : d.toISOString();
+      // Update time only where the feed states one (atom:updated / <updated>) and it is > 5 min after publication.
+      const ud = new Date(text(it["atom:updated"]) || (it.pubDate ? text(it.updated) : ""));
+      const updatedAt = publishedAt && !isNaN(ud.getTime()) && ud.getTime() - d.getTime() > 5 * 60_000 && ud.getTime() <= Date.now() + 3600e3 ? ud.toISOString() : null;
       const body = `${summary} ${text(it["media:keywords"])} ${text(it.category)}`;
       return {
         id: hash(link || title),
         title, summary, link,
         image: isGN ? null : pickImage(it, rawDesc),
-        source, lang: f.lang, section: f.section, publishedAt,
+        source, lang: f.lang, section: f.section, publishedAt, firstPublishedAt: publishedAt, updatedAt,
         topics: classifyTopics(title, body, link),
         soft: false,
         districts: tagDistricts(title, body, f.section),
@@ -143,6 +146,8 @@ function merge(x: Article, y: Article): Article {
     seen.add(v.link); cluster.push(v);
   }
   const times = [keep.publishedAt, other.publishedAt].filter(Boolean) as string[];
+  const firsts = [keep.firstPublishedAt ?? keep.publishedAt, other.firstPublishedAt ?? other.publishedAt].filter(Boolean) as string[];
+  const upds = [keep.updatedAt, other.updatedAt].filter(Boolean) as string[];
   const topics = keep.topics.length ? keep.topics : other.topics;
   return {
     ...keep,
@@ -154,6 +159,8 @@ function merge(x: Article, y: Article): Article {
     soft: keep.soft || isSoft({ title: keep.title, link: keep.link, topics }),
     // a cluster is as fresh as its newest report
     publishedAt: times.length ? times.sort().at(-1)! : keep.publishedAt,
+    firstPublishedAt: firsts.length ? firsts.sort()[0] : keep.firstPublishedAt,
+    updatedAt: upds.length ? upds.sort().at(-1)! : null,
   };
 }
 export function dedupe(list: Article[]): Article[] {

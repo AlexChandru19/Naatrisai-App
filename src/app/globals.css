@@ -208,3 +208,9 @@ html[data-theme="hc"] .topic-ink { color: #000; }
    We never move or hide the badge; instead the mobile tab bar grows a bottom band so the tabs sit above it. */
 html.host-badge nav[data-tabbar] { padding-bottom: calc(env(safe-area-inset-bottom) + 60px); }
 html.host-badge main { padding-bottom: 10rem; }
+
+/* ---- Round 2: cleaner reading mode + Tamil readability ---- */
+html.clean [data-secondary] { display: none !important; }
+main h2, main h3 { line-height: 1.5; }
+main p, main li { line-height: 1.7; }
+main h3.leading-snug, main h2.leading-tight { line-height: 1.5; }

@@ -9,6 +9,7 @@ import { ALink } from "./providers";
 import { TimeAgo } from "./time-ago";
 import { ArticleActions } from "./actions";
 import { SourcesBadge } from "./sources-badge";
+import { TrustChips, IndependenceChip, UpdatedMark } from "./trust";
 
 export function Thumb({ a, className = "", priority = false }: { a: Article; className?: string; priority?: boolean }) {
   const { lite } = usePrefs();
@@ -51,6 +52,9 @@ export function SourceLine({ a, dark = false }: { a: Article; dark?: boolean }) 
       <TimeAgo iso={a.publishedAt} />
       {a.lang === "ta" ? <span className="rounded bg-ink-100 px-1 text-[10px] dark:bg-white/10">த</span> : <span className="rounded bg-ink-100 px-1 text-[10px] dark:bg-white/10">EN</span>}
       <SourcesBadge a={a} dark={dark} />
+      <UpdatedMark a={a} />
+      <TrustChips a={a} max={dark ? 1 : 2} dark={dark} />
+      <IndependenceChip a={a} dark={dark} />
     </div>
   );
 }

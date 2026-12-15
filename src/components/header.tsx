@@ -20,6 +20,8 @@ export const NAV = [
 export const MORE = [
   { href: "/briefing", ta: "இன்றைய சுருக்கம்", en: "Daily briefing", icon: "☀️" },
   { href: "/live", ta: "நேரலை டிவி & வீடியோ", en: "Live TV & videos", icon: "📺" },
+  { href: "/discover", ta: "கண்டறியுங்கள்", en: "Discover", icon: "✨" },
+  { href: "/following", ta: "பின்தொடரும் செய்திகள்", en: "Followed stories", icon: "🔔" },
   { href: "/four-directions", ta: "நாற்றிசைப் பார்வை", en: "Four-Directions View", icon: "🧭" },
   { href: "/coverage", ta: "கவரேஜ் பார்வை", en: "Coverage lens", icon: "⚖️" },
   { href: "/trending", ta: "டிரெண்டிங்", en: "Trending", icon: "📈" },
@@ -77,7 +79,7 @@ export function Header() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-white">{lang === "ta" ? "உள்ளடக்கத்திற்குச் செல்" : "Skip to content"}</a>
       <header className="sticky top-0 z-40 border-b border-ink-100/80 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-ink-950/85">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-5">
-          <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="நாற்றிசை — முகப்பு / Naatrisai home">
+          <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="நாற்றிசை Naatrisai — முகப்பு / home">
             <CompassMark className="h-9 w-9 transition-transform duration-500 group-hover:rotate-90" />
             <span className="leading-none">
               <span className="block bg-gradient-to-r from-kumkum-600 to-manjal-500 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent">நாற்றிசை</span>

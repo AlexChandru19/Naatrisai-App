@@ -7,6 +7,7 @@ import { TimeAgo } from "./time-ago";
 import { Thumb, Tags } from "./article-card";
 import { ArticleActions } from "./actions";
 import { ArticleCard } from "./article-card";
+import { StoryTrust } from "./story-trust";
 import { AiStoryPanel } from "./ai-panel";
 
 export const BUCKETS: Record<Bucket, { ta: string; en: string; c: string }> = {
@@ -50,6 +51,7 @@ export function StoryView({ data }: { data: Coverage }) {
           </div>
         </div>
       </section>
+      <StoryTrust data={data} />
       <AiStoryPanel id={lead.id} articleLang={lead.lang} outlets={new Set(data.versions.map((v) => v.source)).size} original={lead.link} />
       <section className="rounded-3xl border border-ink-100 bg-white p-5 dark:border-white/10 dark:bg-ink-900">
         <h2 className="text-lg font-extrabold">⚖️ {ta ? `கவரேஜ் அளவி — ${c.total} ஊடகங்கள்` : `Coverage meter — ${c.total} outlets`}</h2>

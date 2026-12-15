@@ -11,6 +11,7 @@ import { ListPicker } from "./lists";
 import { shareImage } from "./share-image";
 import { useAudio } from "./audio";
 import { QuickPeek } from "./quick-peek";
+import { useFollowedStories } from "./follow-story";
 
 const btn = "grid h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 place-items-center rounded-full text-[17px] transition hover:bg-ink-100 active:scale-90 dark:hover:bg-white/10";
 
@@ -22,6 +23,8 @@ export function ArticleActions({ a, compact = false }: { a: Article; compact?: b
   const aiOn = useAiEnabled();
   const audio = useAudio();
   const router = useRouter();
+  const fs = useFollowedStories();
+  const followingStory = fs.isFollowed(a);
   const onAir = audio.state !== "idle" && audio.queue[audio.idx]?.id === a.id;
   const playing = onAir && audio.state === "playing";
   const [open, setOpen] = useState(false);
@@ -73,6 +76,7 @@ export function ArticleActions({ a, compact = false }: { a: Article; compact?: b
           <div className="fade-up absolute bottom-11 right-0 z-30 w-60 rounded-2xl border border-ink-100 bg-white p-1.5 text-left text-sm text-ink-900 shadow-xl dark:border-white/10 dark:bg-ink-800 dark:text-white" onMouseLeave={() => setMore(false)}>
             {[
               { k: "peek", t: lang === "ta" ? "👁️ விரைவுப் பார்வை" : "👁️ Quick peek", f: () => setPeek(true) },
+              { k: "follow", t: followingStory ? (lang === "ta" ? "🔕 இந்தச் செய்தியைப் பின்தொடர்வதை நிறுத்து" : "🔕 Unfollow this story") : (lang === "ta" ? "🔔 இந்தச் செய்தியைப் பின்தொடர்" : "🔔 Follow this story"), f: () => { const on = fs.toggle(a); flash(on ? (lang === "ta" ? "பின்தொடர்கிறீர்கள் — உங்களுக்காக பக்கத்தில் பார்க்கலாம்" : "Following — see it on the For You page") : (lang === "ta" ? "பின்தொடர்வது நிறுத்தப்பட்டது" : "Unfollowed")); } },
               { k: "list", t: lang === "ta" ? "📂 வாசிப்புப் பட்டியலில் சேர்" : "📂 Add to reading list", f: () => setPick(true) },
               { k: "wa", t: lang === "ta" ? "🟢 WhatsApp-இல் பகிர்" : "🟢 Share on WhatsApp", f: () => window.open(`https://wa.me/?text=${encodeURIComponent(`*${a.title}*\n— ${a.source}\n${a.link}\n\nநாற்றிசை: ${location.origin}${storyUrl(a)}`)}`, "_blank", "noopener") },
               { k: "tg", t: "✈️ Telegram", f: () => window.open(`https://t.me/share/url?url=${encodeURIComponent(a.link)}&text=${encodeURIComponent(a.title)}`, "_blank", "noopener") },

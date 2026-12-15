@@ -36,6 +36,8 @@ type Prefs = {
   offMods: Module[]; toggleMod: (m: Module) => void;
   town: string; setTown: (slug: string) => void;
   hideRead: boolean; setHideRead: (b: boolean) => void;
+  /** Optional cleaner reading mode: hides ticker and secondary home sections. */
+  clean: boolean; setClean: (b: boolean) => void;
   ready: boolean;
 };
 const Ctx = createContext<Prefs | null>(null);
@@ -83,6 +85,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [offMods, setOffMods] = useState<Module[]>([]);
   const [town, setTownS] = useState("chennai");
   const [hideRead, setHideReadS] = useState(false);
+  const [clean, setCleanS] = useState(false);
   const [ready, setReady] = useState(false);
   const days = useRef<string[]>([]);
 
@@ -103,6 +106,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     const om = load<Module[]>("ns-mods", []); setOffMods(om); applyMods(om);
     setTownS(localStorage.getItem("ns-city") || "chennai");
     setHideReadS(load("ns-hideread", false));
+    const cl = load("ns-clean", false); setCleanS(cl); document.documentElement.classList.toggle("clean", cl);
     // Visits: "since your last visit" uses the previous session start (a session = 30 min gap).
     const now = Date.now();
     const v = load<{ last: number; prev: number | null }>("ns-visit", { last: 0, prev: null });
@@ -151,13 +155,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const setOnboarded = useCallback(() => { setOnb(true); store("ns-onboarded", true); }, []);
   const toggleMod = useCallback((m: Module) => setOffMods((o) => { const n = o.includes(m) ? o.filter((x) => x !== m) : [...o, m]; store("ns-mods", n); applyMods(n); return n; }), []);
   const setTown = useCallback((slug: string) => { setTownS(slug); try { localStorage.setItem("ns-city", slug); } catch {} window.dispatchEvent(new Event("ns:town")); }, []);
+  const setClean = useCallback((b: boolean) => { setCleanS(b); store("ns-clean", b); document.documentElement.classList.toggle("clean", b); }, []);
   const setHideRead = useCallback((b: boolean) => { setHideReadS(b); store("ns-hideread", b); }, []);
   const isHidden = useCallback((a: Article) => hidden.ids.includes(a.id) || hidden.sources.includes(a.source), [hidden]);
   const today = istDay();
   const readToday = Object.values(read).filter((r) => istDay(r.t) === today).length;
 
   return (
-    <Ctx.Provider value={{ lang, setLang, dark, toggleDark, content, setContent, view, setView, saved, toggleSave, reactions, react, textSize, setTextSize, simple, setSimple, lite, setLite, follows, toggleFollow, setFollows, hidden, hide, unhide, read, markRead, prevVisit, streak, readToday, onboarded, setOnboarded, isHidden, offMods, toggleMod, town, setTown, hideRead, setHideRead, ready }}>
+    <Ctx.Provider value={{ lang, setLang, dark, toggleDark, content, setContent, view, setView, saved, toggleSave, reactions, react, textSize, setTextSize, simple, setSimple, lite, setLite, follows, toggleFollow, setFollows, hidden, hide, unhide, read, markRead, prevVisit, streak, readToday, onboarded, setOnboarded, isHidden, offMods, toggleMod, town, setTown, hideRead, setHideRead, clean, setClean, ready }}>
       {children}
     </Ctx.Provider>
   );
