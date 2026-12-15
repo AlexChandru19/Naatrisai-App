@@ -26,7 +26,7 @@ export function DistrictPicker({ active, compact = false }: { active?: string; c
           if (!ds.length) return null;
           return (
             <div key={z}>
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-900/50 dark:text-white/40">{lang === "ta" ? ZONES[z].ta : ZONES[z].en}</div>
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-900/70 dark:text-white/60">{lang === "ta" ? ZONES[z].ta : ZONES[z].en}</div>
               <div className="flex flex-wrap gap-1.5">
                 {ds.map((d) => (
                   <Link key={d.slug} href={`/tamilnadu/${d.slug}`} className={`rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition hover:-translate-y-0.5 ${active === d.slug ? "border-kumkum-600 bg-kumkum-600 text-white" : "border-ink-100 hover:border-kumkum-400 hover:bg-kumkum-50 dark:border-white/10 dark:hover:bg-white/5"}`}>
@@ -65,7 +65,7 @@ export function StateGrid({ active }: { active?: string }) {
           if (!ss.length) return null;
           return (
             <div key={r}>
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-900/50 dark:text-white/40">{lang === "ta" ? STATE_REGIONS[r].ta : STATE_REGIONS[r].en}</div>
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-900/70 dark:text-white/60">{lang === "ta" ? STATE_REGIONS[r].ta : STATE_REGIONS[r].en}</div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                 {ss.map((s) => (
                   <Link key={s.slug} href={s.slug === "tamil-nadu" ? "/tamilnadu" : `/india/${s.slug}`} className={`group relative overflow-hidden rounded-xl border p-2 transition hover:-translate-y-0.5 hover:shadow-md ${active === s.slug ? "border-kumkum-600 ring-2 ring-kumkum-500/40" : "border-ink-100 dark:border-white/10"}`}>
