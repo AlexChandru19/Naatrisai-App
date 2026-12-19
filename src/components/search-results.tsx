@@ -32,7 +32,7 @@ export function SearchResults({ articles }: { articles: Article[] }) {
     const order = new Map(articles.map((a, i) => [a.id, i]));
     const f = articles.filter((a) => {
       const vs = versions(a);
-      if (lg !== "all" && !vs.some((v) => v.lang === lg)) return false;
+      if (lg !== "all" && a.lang !== lg) return false;
       if (region === "india" && a.section !== "india") return false;
       if (region === "world" && a.section !== "world") return false;
       if (region.startsWith("d:") && !(a.districts ?? []).includes(region.slice(2))) return false;
