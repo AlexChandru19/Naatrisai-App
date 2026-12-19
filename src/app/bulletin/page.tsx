@@ -39,7 +39,7 @@ export default async function BulletinPage() {
           </section>
           <section className="rounded-2xl border border-ink-100 bg-white p-4 dark:border-white/10 dark:bg-ink-900">
             <h2 className="text-sm font-extrabold">📱 {`WhatsApp உரை முன்னோட்டம் · Message preview`}</h2>
-            <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-ink-50 p-3 text-[12.5px] leading-relaxed dark:bg-white/5" data-bulletin-text>{b.text}</pre>
+            <pre tabIndex={0} aria-label="Bulletin text" className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-ink-50 p-3 text-[12.5px] leading-relaxed dark:bg-white/5" data-bulletin-text>{b.text}</pre>
             <p className="mt-2 text-[11px] opacity-75">{`தலைப்புகள் மட்டும் — ஒவ்வொரு வெளியீட்டாளரின் பெயருடன். · Headlines only, each credited to its publisher.`}</p>
           </section>
         </aside>

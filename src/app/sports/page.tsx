@@ -25,7 +25,7 @@ export default async function SportsPage() {
         <Scoreboard leagues={s.leagues} />
       </div>
       <h2 className="mb-3 mt-8 text-xl font-extrabold">📰 <L ta="விளையாட்டுச் செய்திகள்" en="Sports news" /></h2>
-      <Explorer articles={news.articles.slice(0, 120)} fetchedAt={news.fetchedAt} showTopics={false} />
+      <Explorer initialSort="latest" articles={news.articles.slice(0, 120)} fetchedAt={news.fetchedAt} showTopics={false} />
     </>
   );
 }

@@ -28,7 +28,7 @@ function Chg({ v, d = 0, unit = "₹", pct }: { v?: number; d?: number; unit?: s
   if (v === undefined || !Number.isFinite(v)) return null;
   if (Math.abs(v) < 1e-9) return <span className="text-xs font-bold opacity-60">● 0</span>;
   const up = v > 0;
-  return <span className={`text-xs font-bold ${up ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{up ? "▲" : "▼"} {unit}{fmt(Math.abs(v), d)}{pct !== undefined ? ` (${fmt(Math.abs(pct))}%)` : ""}</span>;
+  return <span className={`text-xs font-bold ${up ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{up ? "▲" : "▼"} {unit}{fmt(Math.abs(v), d)}{pct !== undefined ? ` (${fmt(Math.abs(pct))}%)` : ""}</span>;
 }
 function Src({ children }: { children: React.ReactNode }) { return <p className="mt-3 text-[11px] leading-snug opacity-65">{children}</p>; }
 
@@ -185,13 +185,13 @@ function QuoteTile({ q }: { q: Quote }) {
       {href && <Link href={href} className="absolute inset-0 z-10 rounded-xl" aria-label={`${lang === "ta" ? q.ta : q.en} — ${lang === "ta" ? "விவரம்" : "details"}`} />}
       <div className="flex items-start justify-between gap-1"><div className="text-xs font-bold leading-tight opacity-80">{lang === "ta" ? q.ta : q.en}</div><Spark v={q.spark} up={vix ? !up : up} /></div>
       <div className="text-lg font-black tabular-nums">{fmt(q.price)}</div>
-      <div className={`text-xs font-bold tabular-nums ${(vix ? !up : up) ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div>
+      <div className={`text-xs font-bold tabular-nums ${(vix ? !up : up) ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div>
     </li>
   );
 }
 function Row({ x }: { x: Movers["gainers"][number] }) {
   return (
-  <li className="flex items-center justify-between gap-2 py-1.5 text-sm"><Link href={`/markets/stock/${encodeURIComponent(x.sym)}`} className="min-w-0 truncate hover:underline"><b>{x.sym}</b> <span className="text-xs opacity-60">{x.name}</span></Link><span className="shrink-0 text-right tabular-nums">{fmt(x.price)} <span className={`text-xs font-bold ${x.pct >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{x.pct >= 0 ? "+" : ""}{fmt(x.pct)}%</span></span></li>
+  <li className="flex items-center justify-between gap-2 py-1.5 text-sm"><Link href={`/markets/stock/${encodeURIComponent(x.sym)}`} className="min-w-0 truncate hover:underline"><b>{x.sym}</b> <span className="text-xs opacity-60">{x.name}</span></Link><span className="shrink-0 text-right tabular-nums">{fmt(x.price)} <span className={`text-xs font-bold ${x.pct >= 0 ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{x.pct >= 0 ? "+" : ""}{fmt(x.pct)}%</span></span></li>
   );
 }
 
@@ -245,7 +245,7 @@ export function DailyRates({ b, f, m, status, strip = false }: { b: Bullion; f: 
     if (nifty) chips.push(["NIFTY 50", fmt(nifty.price), nifty.change, 2]);
     if (sensex) chips.push(["SENSEX", fmt(sensex.price), sensex.change, 2]);
     return (
-      <Link href="/markets" className="mt-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-ink-100 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-ink-900" aria-label={ta ? "இன்றைய விலைகள் — விவரம்" : "Today’s rates — details"}>
+      <Link href="/markets" className="mt-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-ink-100 bg-white px-3 py-2 text-sm dark:border-white/10 dark:bg-ink-900">
         <span className="shrink-0 font-extrabold">🪙⛽📈</span>
         {status && <span className="shrink-0"><StatusBadge s={status} /></span>}
         {chips.map(([l, v, ch, d]) => <span key={l} className="flex shrink-0 items-baseline gap-1 whitespace-nowrap border-l border-ink-100 pl-2 dark:border-white/10"><span className="text-xs font-bold opacity-70">{l}</span> <b className="tabular-nums">{v}</b> <Chg v={ch} d={d} unit={l.startsWith("NIFTY") || l.startsWith("SENSEX") ? "" : "₹"} /></span>)}

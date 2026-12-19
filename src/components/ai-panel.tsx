@@ -135,13 +135,14 @@ function Disabled({ ta, reason }: { ta: boolean; reason?: string }) {
 }
 
 /** Full AI panel for the story (full-coverage) page. */
-export function AiStoryPanel({ id, articleLang, outlets, original }: { id: string; articleLang: Lang; outlets: number; original: string }) {
+export function AiStoryPanel({ id, articleLang, outlets, original, fallback }: { id: string; articleLang: Lang; outlets: number; original: string; fallback?: React.ReactNode }) {
   const { lang } = usePrefs(); const ta = lang === "ta";
   const st = useAiStatus();
   const [tab, setTab] = useState<Feature>("summary");
   const [out, setOut] = useState<Lang>(lang);
   useEffect(() => { setOut(lang); }, [lang]); // eslint-disable-line react-hooks/set-state-in-effect
   const tabs = TABS.filter((t) => t.f !== "differ" || outlets >= 2);
+  if (st && !st.enabled) return fallback ? <>{fallback}</> : null;
   // Translation goes to the language the story is NOT in.
   const outLang: Lang = tab === "translate" ? (articleLang === "ta" ? "en" : "ta") : out;
   return (
@@ -150,7 +151,7 @@ export function AiStoryPanel({ id, articleLang, outlets, original }: { id: strin
         <h2 className="text-lg font-extrabold">✨ {ta ? "AI உதவி" : "AI assist"} <span className="text-xs font-semibold opacity-60">{ta ? "· தேவைப்படும்போது மட்டும்" : "· on demand"}</span></h2>
         {tab !== "translate" && <LangToggle v={out} set={setOut} />}
       </div>
-      {st && !st.enabled ? <div className="mt-2"><Disabled ta={ta} reason={st.reason} /></div> : (
+      {st && !st.enabled ? (fallback ? <>{fallback}</> : null) : (
         <>
           <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1" role="tablist">
             {tabs.map((t) => <button key={t.f} role="tab" aria-selected={tab === t.f} onClick={() => setTab(t.f)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold ${tab === t.f ? "bg-ink-900 text-white dark:bg-white dark:text-ink-900" : "border border-ink-100 dark:border-white/10"}`}>{ta ? t.ta : t.en}</button>)}
@@ -174,7 +175,7 @@ export function AiQuick({ id, link, onClose }: { id: string; link: string; onClo
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 sm:place-items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label="AI">
       <div onClick={(e) => e.stopPropagation()} className="fade-up max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl dark:bg-ink-900">
         <div className="flex items-center justify-between gap-2"><h2 className="font-extrabold">✨ {ta ? "AI முக்கியக் குறிப்புகள்" : "AI key points"}</h2><div className="flex items-center gap-2"><LangToggle v={out} set={setOut} /><button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full hover:bg-ink-100 dark:hover:bg-white/10">✕</button></div></div>
-        <div className="mt-3">{st && !st.enabled ? <Disabled ta={ta} reason={st.reason} /> : <Tab key={out} f="summary" lang={out} id={id} ta={ta} btn={ta ? "AI முக்கியக் குறிப்புகளை உருவாக்கு" : "Generate AI key points"} original={link} />}</div>
+        <div className="mt-3">{st && !st.enabled ? (st.reason === "not_configured" ? null : <Disabled ta={ta} reason={st.reason} />) : <Tab key={out} f="summary" lang={out} id={id} ta={ta} btn={ta ? "AI முக்கியக் குறிப்புகளை உருவாக்கு" : "Generate AI key points"} original={link} />}</div>
         <Link href={`/story/${id}`} onClick={onClose} className="mt-3 block text-sm font-bold text-violet-700 dark:text-violet-300">{ta ? "எளிமையான விளக்கம், ஊடக ஒப்பீடு, மொழிபெயர்ப்பு, கேள்வி-பதில் →" : "Explain simply, compare outlets, translate, ask →"}</Link>
       </div>
     </div>

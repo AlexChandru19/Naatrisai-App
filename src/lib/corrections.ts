@@ -4,4 +4,5 @@ export const CORRECTIONS: { date: string; ta: string; en: string }[] = [
   { date: "2026-11-20", ta: "குரல் இல்லாத உலாவிகளில் செய்தி வாசிப்பு எல்லாச் செய்திகளையும் வேகமாகக் கடந்து சென்றது; இப்போது தெளிவான அறிவிப்புடன் இடைநிறுத்தப்படுகிறது.", en: "On browsers without speech voices the audio bulletin raced through every story; it now pauses with a clear notice." },
   { date: "2026-11-20", ta: "நிறுத்து (Stop) பொத்தான் அடுத்த செய்திக்குத் தாவியது; சரிசெய்யப்பட்டது.", en: "The audio Stop button skipped to the next story instead of stopping; fixed." },
 ];
-export const CORRECTIONS_EMAIL = process.env.NEXT_PUBLIC_CORRECTIONS_EMAIL || "";
+import { CONTACT } from "./site";
+export const CORRECTIONS_EMAIL = CONTACT.email || process.env.NEXT_PUBLIC_CORRECTIONS_EMAIL || "";

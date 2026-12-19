@@ -7,6 +7,7 @@ import { TOPICS } from "@/lib/topics";
 import { DISTRICTS, STATES, ZONES } from "@/lib/geo";
 import { usePrefs, type Follows } from "./providers";
 import { PageTitle } from "./hero";
+import { BackupPanel } from "./backup-panel";
 import { Explorer } from "./explorer";
 import { CatchUp } from "./catch-up";
 import { CardSkeleton } from "./article-card";
@@ -99,6 +100,7 @@ export function ForYou({ articles, fetchedAt }: { articles: Article[]; fetchedAt
           </section>
         </>
       )}
+      <div className="mt-8"><BackupPanel inline /></div>
     </>
   );
 }

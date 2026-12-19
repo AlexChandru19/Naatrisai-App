@@ -12,6 +12,7 @@ import { BriefingHead, BriefingList, Bulletin } from "@/components/briefing-view
 import { CricketWidget } from "@/components/markets-widget";
 import { WeatherWidget } from "@/components/weather";
 import { TrendingChips } from "@/components/trending-chips";
+import { CompassLinks } from "@/components/compass-links";
 import { PrintButton } from "@/components/print-button";
 import { getOnThisDay } from "@/lib/calendar";
 import { OnThisDay } from "@/components/calendar-view";
@@ -28,6 +29,7 @@ export default async function BriefingPage() {
       <BriefingHead count={all.length} fetchedAt={fetchedAt} />
       <div className="mt-3 flex flex-wrap items-center gap-2"><Bulletin items={all} /><PrintButton /></div>
       <div className="mt-3"><TrendingChips trends={trending(articles)} max={10} /></div>
+      <CompassLinks className="mt-3" />
       <AiBriefing />
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">

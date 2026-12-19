@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getStory } from "@/lib/news";
+import { getStory, getFactChecks, matchFactChecks } from "@/lib/news";
 import { StoryView } from "@/components/story-view";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -17,7 +17,7 @@ export async function generateMetadata({ params, searchParams }: P): Promise<Met
 
 export default async function StoryPage({ params, searchParams }: P) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const data = await getStory(id, hintOf(sp));
+  const [data, fc] = await Promise.all([getStory(id, hintOf(sp)), getFactChecks().catch(() => ({ articles: [] }))]);
   if (!data.lead) {
     return (
       <div className="py-20 text-center">
@@ -27,5 +27,6 @@ export default async function StoryPage({ params, searchParams }: P) {
       </div>
     );
   }
-  return <StoryView data={data} />;
+  const checks = matchFactChecks([data.lead.title, ...data.versions.map((v) => v.title)], fc.articles);
+  return <StoryView data={data} checks={checks} />;
 }

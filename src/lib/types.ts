@@ -9,6 +9,10 @@ export type Article = {
   score?: number;
   /** Soft/lifestyle/how-to/sponsored item: demoted and never used as a lead. */
   soft?: boolean;
+  /** Earliest publication time across this story's versions (publishedAt is the newest report in a cluster). */
+  firstPublishedAt?: string | null;
+  /** Publisher-supplied update time, only when a feed gives one clearly later than publication. */
+  updatedAt?: string | null;
 };
 // Canonical outlet key so "DinaMani" (via Google News) and "தினமணி" count as one source.
 const ALIAS: [RegExp, string][] = [

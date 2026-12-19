@@ -33,7 +33,7 @@ export default async function DistrictPage({ params }: { params: Promise<{ distr
     <>
       <PageTitle emoji="📍" ta={`${d.ta} மாவட்டச் செய்திகள்`} en={`${d.en} district news`} subTa={`தமிழ்நாடு › ${d.ta} · ${articles.length} செய்திகள்`} subEn={`Tamil Nadu › ${d.en} · ${articles.length} stories`}><FollowButton kind="districts" value={d.slug} /></PageTitle>
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div><Explorer articles={articles.slice(0, 200)} fetchedAt={fetchedAt} emptyHint={{ ta: "இந்த மாவட்டத்திற்கு இப்போது செய்திகள் இல்லை.", en: "No stories for this district right now." }} /></div>
+        <div><Explorer initialSort="latest" articles={articles.slice(0, 200)} fetchedAt={fetchedAt} emptyHint={{ ta: "இந்த மாவட்டத்திற்கு இப்போது செய்திகள் இல்லை.", en: "No stories for this district right now." }} /></div>
         <aside className="order-first space-y-4 lg:order-none lg:sticky lg:top-24 lg:self-start">
           <TownCard fixed={district} fuelBy={fb[district] ? { [district]: fb[district] } : {}} gold={gold.cities.find((c) => /chennai/i.test(c.city))} alerts={mine} />
           {mine.length > 0 && <AlertList items={mine} />}

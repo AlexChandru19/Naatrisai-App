@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/hero";
 import { L } from "@/components/providers";
+import { CONTACT, HOSTING_PROVIDER } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "எப்படி வேலை செய்கிறது · How it works & privacy",
@@ -22,7 +23,7 @@ const DATA: [string, string, string, string][] = [
   ["📅", "நாள்காட்டி", "Calendar", "Google public 'Holidays in India' calendar; Wikipedia 'On this day' (CC BY-SA)."],
   ["💼", "வேலைவாய்ப்பு", "Jobs", "TNPSC's official home page, plus news search."],
   ["🔎", "தேடல் அட்டை", "Search card", "Wikipedia page summaries (CC BY-SA)."],
-  ["✨", "AI உதவி", "AI assist", "Vercel AI Gateway (when switched on). Reads only the headline, short summary and other outlets' headlines shown on the page; generated only when you tap; cached."],
+  ["✨", "AI உதவி", "AI assist", "An optional AI service — currently switched off. When on, it reads only the headline, short summary and other outlets' headlines shown on the page; generated only when you tap; cached."],
 ];
 
 export default function AboutPage() {
@@ -49,7 +50,8 @@ export default function AboutPage() {
             <li><L ta="“என் வாசிப்பு” புள்ளிவிவரங்கள் உங்கள் சாதனத்திலேயே கணக்கிடப்படுகின்றன." en="“My reading mix” stats are computed on your device." /></li>
             <li><L ta="அமைப்புகளில் உங்கள் தரவை JSON கோப்பாக ஏற்றுமதி/இறக்குமதி செய்யலாம் அல்லது முழுமையாக அழிக்கலாம்." en="From Settings you can export/import your data as a JSON file, or wipe it." /></li>
             <li><L ta="வானிலைக்குத் தேர்ந்த ஊர்/இருப்பிடம் Open-Meteo-விடம் நேரடியாகக் கேட்கப்படுகிறது. படங்கள் செய்தித் தளங்களிலிருந்து நேரடியாக ஏற்றப்படுகின்றன; காணொளிகள் YouTube-இலிருந்து." en="Weather for your chosen town/location is requested directly from Open-Meteo. Images load directly from publishers; videos from YouTube." /></li>
-            <li><L ta="தளம் Vercel-இல் இயங்குகிறது; அவர்களின் வழக்கமான சேவையகப் பதிவுகள் (IP போன்றவை) பொருந்தும்." en="The site runs on Vercel; their standard server logs (such as IP addresses) apply." /></li>
+            <li><L ta={`தளம் ${HOSTING_PROVIDER}-இல் இயங்குகிறது; அவர்களின் வழக்கமான சேவையகப் பதிவுகள் (IP போன்றவை) பொருந்தும்.`} en={`The site is hosted on ${HOSTING_PROVIDER}; their standard server logs (such as IP addresses) apply.`} /></li>
+            <li><L ta="பார்வையாளர் கணக்கீட்டுக் கருவி (analytics), விளம்பரம், குக்கீ எதுவும் இல்லை." en="No analytics, no ads and no tracking cookies." /></li>
           </ul>
         </section>
         <section className={`${box} lg:col-span-2`}>
@@ -63,6 +65,7 @@ export default function AboutPage() {
         </section>
         <section className={`${box} lg:col-span-2`}>
           <h2 className="mb-2 text-lg font-extrabold">©️ <L ta="பதிப்புரிமை" en="Copyright" /></h2>
+          {(CONTACT.name || CONTACT.email) && <p className="mb-2 text-[15px]"><L ta="நடத்துபவர்:" en="Run by:" /> {CONTACT.name}{CONTACT.email && <> · <a className="font-bold underline" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></>}</p>}
           <p className="text-[15px]"><L ta="செய்தித் தலைப்புகள், குறிப்புகள், படங்கள் அந்தந்த வெளியீட்டாளர்களுக்குச் சொந்தமானவை. நாற்றிசை ஒரு செய்தித் திரட்டி மட்டுமே; ஒவ்வொரு செய்தியும் மூலத்திற்கு இணைப்பு தருகிறது. விக்கிப்பீடியா உள்ளடக்கம் CC BY-SA உரிமத்தில்." en="Headlines, summaries and images belong to their publishers. Naatrisai is an aggregator; every story links to its source. Wikipedia content is used under CC BY-SA." /></p>
         </section>
       </div>

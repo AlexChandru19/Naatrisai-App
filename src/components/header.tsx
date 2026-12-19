@@ -20,6 +20,9 @@ export const NAV = [
 export const MORE = [
   { href: "/briefing", ta: "இன்றைய சுருக்கம்", en: "Daily briefing", icon: "☀️" },
   { href: "/live", ta: "நேரலை டிவி & வீடியோ", en: "Live TV & videos", icon: "📺" },
+  { href: "/discover", ta: "கண்டறியுங்கள்", en: "Discover", icon: "✨" },
+  { href: "/following", ta: "பின்தொடரும் செய்திகள்", en: "Followed stories", icon: "🔔" },
+  { href: "/four-directions", ta: "நாற்றிசைப் பார்வை", en: "Four-Directions View", icon: "🧭" },
   { href: "/coverage", ta: "கவரேஜ் பார்வை", en: "Coverage lens", icon: "⚖️" },
   { href: "/trending", ta: "டிரெண்டிங்", en: "Trending", icon: "📈" },
   { href: "/map", ta: "செய்தி வரைபடம்", en: "News map", icon: "🗺️" },
@@ -76,7 +79,7 @@ export function Header() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-white">{lang === "ta" ? "உள்ளடக்கத்திற்குச் செல்" : "Skip to content"}</a>
       <header className="sticky top-0 z-40 border-b border-ink-100/80 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-ink-950/85">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2.5 sm:px-5">
-          <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="நாற்றிசை — முகப்பு / Naatrisai home">
+          <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="நாற்றிசை Naatrisai — முகப்பு / home">
             <CompassMark className="h-9 w-9 transition-transform duration-500 group-hover:rotate-90" />
             <span className="leading-none">
               <span className="block bg-gradient-to-r from-kumkum-600 to-manjal-500 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent">நாற்றிசை</span>
@@ -109,7 +112,7 @@ export function Header() {
         </div>
       </header>
       {/* Mobile bottom tab bar */}
-      <nav aria-label={lang === "ta" ? "கீழ் வழிசெலுத்தல்" : "Tabs"} className="fx-hide-simple fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-ink-950/95">
+      <nav data-tabbar aria-label={lang === "ta" ? "கீழ் வழிசெலுத்தல்" : "Tabs"} className="fx-hide-simple fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-ink-950/95">
         {NAV.filter((n) => !n.desktopOnly).map((n) => (
           <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-semibold ${active(n.href) ? "text-kumkum-600 dark:text-manjal-400" : "text-ink-900/65 dark:text-white/60"}`}>
             <span className="text-lg leading-none" aria-hidden>{n.icon}</span>

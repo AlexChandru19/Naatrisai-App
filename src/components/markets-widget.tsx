@@ -30,7 +30,7 @@ export function MarketsWidget({ m, full = false, title }: { m: Markets; full?: b
               <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{ta ? q.ta : q.en}</div>{q.note && <div className="text-[11px] opacity-60">{ta ? q.note.ta : q.note.en}</div>}</div>
               <Spark v={q.spark} up={up} />
               <div className="text-right tabular-nums"><div className="text-sm font-extrabold">{q.unit === "₹" ? "₹" : ""}{fmt(q.price, q.key === "jpyinr" ? 4 : q.key === "gold-inr" ? 0 : 2)}{q.unit && q.unit !== "₹" ? <span className="text-[10px] opacity-60"> {q.unit}</span> : null}</div>
-                <div className={`text-xs font-bold ${up ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div></div>
+                <div className={`text-xs font-bold ${up ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}`}>{up ? "▲" : "▼"} {fmt(Math.abs(q.change))} ({fmt(Math.abs(q.pct))}%)</div></div>
             </li>
           );
         })}
@@ -49,7 +49,7 @@ export function CricketWidget({ matches }: { matches: Match[] }) {
       <h2 className="mb-2 font-extrabold">🏏 {ta ? "கிரிக்கெட் ஸ்கோர்" : "Cricket scores"}</h2>
       <ul className="space-y-1.5">
         {matches.slice(0, 6).map((m) => (
-          <li key={m.link || m.title}><a href={m.link} target="_blank" rel="noopener noreferrer" className={`block rounded-xl px-2.5 py-1.5 text-sm font-semibold hover:bg-ink-50 dark:hover:bg-white/5 ${m.india ? "bg-manjal-300/25" : ""}`}>{m.live && <span className="live-dot mr-1 text-red-600" aria-label="live">●</span>}{m.title}{m.upcoming && <span className="ml-1 rounded bg-ink-100 px-1 text-[10px] font-bold dark:bg-white/10">{ta ? "தொடங்கவில்லை" : "yet to start"}</span>}</a></li>
+          <li key={m.link || m.title}><a href={m.link} target="_blank" rel="noopener noreferrer" className={`block rounded-xl px-2.5 py-1.5 text-sm font-semibold hover:bg-ink-50 dark:hover:bg-white/5 ${m.india ? "bg-manjal-300/25" : ""}`}>{m.live && <span className="live-dot mr-1 text-red-700" aria-label="live">●</span>}{m.title}{m.upcoming && <span className="ml-1 rounded bg-ink-100 px-1 text-[10px] font-bold dark:bg-white/10">{ta ? "தொடங்கவில்லை" : "yet to start"}</span>}</a></li>
         ))}
       </ul>
       <p className="mt-2 text-[11px] opacity-60">{ta ? "மூலம்: ESPNcricinfo நேரடி ஸ்கோர் RSS · * = பேட்டிங் அணி · ● = நடைபெறுகிறது" : "Source: ESPNcricinfo live-scores RSS · * = batting side · ● = in progress"}</p>

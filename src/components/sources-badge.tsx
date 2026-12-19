@@ -22,7 +22,7 @@ export function SourcesBadge({ a, dark = false }: { a: Article; dark?: boolean }
       <button
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((o) => !o); }}
         aria-expanded={open}
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-extrabold transition hover:scale-105 ${dark ? "bg-white/20 text-white" : "bg-peacock-600/10 text-peacock-600 dark:bg-peacock-500/20 dark:text-teal-300"}`}
+        className={`inline-flex items-center gap-1 min-h-6 rounded-full px-2 py-0.5 text-[11.5px] font-extrabold transition hover:scale-105 ${dark ? "bg-white/20 text-white" : "bg-peacock-600/10 text-peacock-600 dark:bg-peacock-500/20 dark:text-teal-300"}`}
         title={lang === "ta" ? "இதே செய்தியை வெளியிட்ட ஊடகங்கள்" : "Outlets covering this story"}
       >
         {n >= 3 ? "🔴" : "🗞️"} {lang === "ta" ? `${n} ஊடகங்கள்` : `${n} sources`} <span className={`text-[9px] transition ${open ? "rotate-180" : ""}`}>▼</span>

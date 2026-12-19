@@ -25,7 +25,7 @@ export const MISC_IDS = ["markets", "movers", "global", "nifty50list", "next50li
 /** Pages and JSON endpoints rendered every cycle. */
 export const HUB_PATHS = [
   "/", "/tamilnadu", "/india", "/world", "/markets", "/markets/nifty50", "/markets/news", "/markets/ipo", "/markets/calculators", "/markets/mandi", "/markets/mutual-funds", "/markets/watchlist",
-  "/bulletin", "/briefing", "/developing", "/coverage", "/trending", "/alerts", "/live", "/sports", "/map", "/photos", "/for-you", "/sources", "/status", "/factcheck", "/jobs", "/exam-digest", "/calendar",
+  "/bulletin", "/briefing", "/developing", "/coverage", "/four-directions", "/discover", "/following", "/trending", "/alerts", "/live", "/sports", "/map", "/photos", "/for-you", "/sources", "/status", "/factcheck", "/jobs", "/exam-digest", "/calendar",
   "/feed.xml", "/api/latest", "/api/live", "/api/gold", "/api/bulletin", "/api/market/list",
 ];
 /** Rarely changing pages: re-rendered every 6 hours. */

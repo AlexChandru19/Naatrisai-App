@@ -9,7 +9,7 @@ import { ALink, usePrefs } from "./providers";
 import { TimeAgo } from "./time-ago";
 
 const rs = (n?: number) => (n ? `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "—");
-const ch = (n?: number) => (n ? <span className={n > 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>{n > 0 ? "▲" : "▼"}{Math.abs(n).toFixed(2)}</span> : null);
+const ch = (n?: number) => (n ? <span className={n > 0 ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400"}>{n > 0 ? "▲" : "▼"}{Math.abs(n).toFixed(2)}</span> : null);
 
 export function TownCard({ fuelBy, gold, alerts, items = [], fixed }: { fuelBy: Record<string, FuelCity>; gold?: CityGold; alerts: Alert[]; items?: Article[]; fixed?: string }) {
   const { lang, town, setTown, ready } = usePrefs(); const ta = lang === "ta";

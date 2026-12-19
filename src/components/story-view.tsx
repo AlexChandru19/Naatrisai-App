@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
 import type { Coverage } from "@/lib/news";
+import type { Version } from "@/lib/types";
 import { bucket, coverage, type Bucket } from "@/lib/coverage";
 import { usePrefs } from "./providers";
 import { TimeAgo } from "./time-ago";
 import { Thumb, Tags } from "./article-card";
 import { ArticleActions } from "./actions";
 import { ArticleCard } from "./article-card";
+import { StoryTrust } from "./story-trust";
 import { AiStoryPanel } from "./ai-panel";
+import { MarkStorySeen } from "./follow-updates";
+import { MultiSourceDigest } from "./multi-source-digest";
 
 export const BUCKETS: Record<Bucket, { ta: string; en: string; c: string }> = {
   tamil: { ta: "தமிழ் ஊடகங்கள்", en: "Tamil media", c: "#c8321a" },
@@ -24,12 +28,12 @@ export function CoverageMeter({ c, compact = false }: { c: ReturnType<typeof cov
       <div className={`flex overflow-hidden rounded-full ${compact ? "h-2" : "h-4"}`} role="img" aria-label={keys.map((k) => `${BUCKETS[k].en} ${c[k]}`).join(", ")}>
         {keys.map((k) => <div key={k} style={{ width: `${(c[k] / c.total) * 100}%`, background: BUCKETS[k].c }} />)}
       </div>
-      {!compact && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{(Object.keys(BUCKETS) as Bucket[]).map((k) => <span key={k} className={c[k] ? "" : "opacity-40"}><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: BUCKETS[k].c }} />{ta ? BUCKETS[k].ta : BUCKETS[k].en}: <b>{c[k]}</b></span>)}</div>}
+      {!compact && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{(Object.keys(BUCKETS) as Bucket[]).map((k) => <span key={k} className={c[k] ? "" : "opacity-70"}><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: BUCKETS[k].c }} />{ta ? BUCKETS[k].ta : BUCKETS[k].en}: <b>{c[k]}</b></span>)}</div>}
     </div>
   );
 }
 
-export function StoryView({ data }: { data: Coverage }) {
+export function StoryView({ data, checks = [] }: { data: Coverage; checks?: Version[] }) {
   const { lang } = usePrefs();
   const ta = lang === "ta";
   const lead = data.lead!;
@@ -40,7 +44,7 @@ export function StoryView({ data }: { data: Coverage }) {
     <div className="mt-4 space-y-6">
       <section className="overflow-hidden rounded-3xl border border-ink-100 bg-white dark:border-white/10 dark:bg-ink-900">
         <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
-          <Thumb a={lead} className="aspect-[16/9] h-full w-full" />
+          <Thumb a={lead} priority className="aspect-[16/9] h-full w-full" />
           <div className="space-y-3 p-5">
             <p className="text-xs font-bold uppercase tracking-wider text-peacock-600 dark:text-teal-300">🧭 {ta ? "முழு கவரேஜ்" : "Full coverage"}</p>
             <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{lead.title}</h1>
@@ -50,7 +54,9 @@ export function StoryView({ data }: { data: Coverage }) {
           </div>
         </div>
       </section>
-      <AiStoryPanel id={lead.id} articleLang={lead.lang} outlets={new Set(data.versions.map((v) => v.source)).size} original={lead.link} />
+      <MarkStorySeen a={lead} />
+      <StoryTrust data={data} />
+      <AiStoryPanel id={lead.id} articleLang={lead.lang} outlets={new Set(data.versions.map((v) => v.source)).size} original={lead.link} fallback={<MultiSourceDigest data={data} />} />
       <section className="rounded-3xl border border-ink-100 bg-white p-5 dark:border-white/10 dark:bg-ink-900">
         <h2 className="text-lg font-extrabold">⚖️ {ta ? `கவரேஜ் அளவி — ${c.total} ஊடகங்கள்` : `Coverage meter — ${c.total} outlets`}</h2>
         <div className="mt-3"><CoverageMeter c={c} /></div>
@@ -89,6 +95,20 @@ export function StoryView({ data }: { data: Coverage }) {
               </li>
             ))}
           </ol>
+        </section>
+      )}
+      {checks.length > 0 && (
+        <section data-related-checks className="rounded-3xl border border-peacock-600/25 bg-peacock-600/5 p-5">
+          <h2 className="text-lg font-extrabold">✅ {ta ? "தொடர்புடைய உண்மைச் சரிபார்ப்புகள்" : "Related fact-checks"}</h2>
+          <p className="mt-1 text-xs opacity-70">{ta ? "சரிபார்ப்பு நிறுவனங்களின் பதிவுகளுடன் பொதுவான முக்கியச் சொற்கள்/பெயர்களின் அடிப்படையில் பொருத்தப்பட்டவை — நேரடியாகத் தொடர்புடையதா எனச் சரிபார்க்கவும்." : "Matched by shared keywords or names with fact-checkers' posts — please open them to confirm they concern this story."}</p>
+          <ul className="mt-3 space-y-2">
+            {checks.map((f) => (
+              <li key={f.link}><a href={f.link} target="_blank" rel="noopener noreferrer" className="block rounded-xl px-2 py-1.5 hover:bg-white/60 dark:hover:bg-white/5">
+                <span className="flex flex-wrap items-center gap-2 text-xs"><b className="text-kumkum-700 dark:text-manjal-400">{f.source}</b><span className="opacity-60"><TimeAgo iso={f.publishedAt} /></span><span className="ml-auto opacity-50">↗</span></span>
+                <span className="text-[15px] font-semibold leading-snug" lang={f.lang}>{f.title}</span>
+              </a></li>
+            ))}
+          </ul>
         </section>
       )}
       {data.related.length > 0 && (

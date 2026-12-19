@@ -21,7 +21,7 @@ export default async function World() {
       <Ticker items={tickerPick(all)} />
       {lead && <Hero lead={lead} side={side} />}
       <div className="mt-4"><RegionPicker /></div>
-      <div className="mt-4"><Explorer articles={articles.slice(0, 240)} fetchedAt={fetchedAt} /></div>
+      <div className="mt-4"><Explorer initialSort="latest" articles={articles.slice(0, 240)} fetchedAt={fetchedAt} /></div>
     </>
   );
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { search } from "@/lib/news";
 import { wikiCard } from "@/lib/wiki";
 import { PageTitle } from "@/components/hero";
-import { Explorer } from "@/components/explorer";
+import { SearchResults } from "@/components/search-results";
 import { SearchBox } from "@/components/search-box";
 import { L } from "@/components/providers";
 
@@ -37,7 +37,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </div>
         </aside>
       )}
-      {res && <div className="mt-5"><Explorer articles={res.articles.slice(0, 200)} fetchedAt={res.fetchedAt} emptyHint={{ ta: "முடிவுகள் இல்லை. வேறு சொல்லில் தேடுங்கள்.", en: "No results. Try another word." }} /></div>}
+      {res && <div className="mt-5"><SearchResults articles={res.articles.slice(0, 200).map((a) => ({ ...a, summary: a.summary.slice(0, 220) }))} /></div>}
     </>
   );
 }

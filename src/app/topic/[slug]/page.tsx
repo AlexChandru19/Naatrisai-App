@@ -23,7 +23,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
   return (
     <>
       <PageTitle emoji={t.emoji} ta={t.ta} en={t.en} subTa={`${articles.length} செய்திகள் · தமிழ்நாடு, இந்தியா, உலகம்`} subEn={`${articles.length} stories · Tamil Nadu, India, World`}><FollowButton kind="topics" value={t.slug} /></PageTitle>
-      <div className="mt-5"><Explorer articles={articles.slice(0, 220)} fetchedAt={fetchedAt} showTopics={false} /></div>
+      <div className="mt-5"><Explorer initialSort="latest" articles={articles.slice(0, 220)} fetchedAt={fetchedAt} showTopics={false} /></div>
       <h2 className="mb-3 mt-10 text-lg font-extrabold">🗂️ மற்ற தலைப்புகள் · More topics</h2>
       <TopicGrid active={slug} />
     </>
