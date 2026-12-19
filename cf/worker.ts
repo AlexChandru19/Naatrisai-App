@@ -49,6 +49,26 @@ async function runPlan(env: Env, minute: number) {
   return { tasks: out.length, failed: bad.length, bad };
 }
 
+// Automatic pruning keeps D1 (500 MB free-plan cap) small. One deploy version of the stored pages is ~3000 rows / ~440 MB,
+// so pages left behind by earlier deploys are removed, current-version pages nobody has refreshed for days are dropped,
+// and the current version is capped by row count (oldest first) as a hard guard.
+const PRUNE_EVERY_MIN = 10;
+const PAGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;
+const PAGE_MAX_ROWS = 2500;
+const SNAP_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
+
+async function prune(env: Env) {
+  const db = env.SNAP_DB;
+  const v = ver(env);
+  const now = Date.now();
+  const other = (await db.prepare("DELETE FROM page WHERE k NOT LIKE ?").bind(`${v}|%`).run()) as { meta: { changes: number } };
+  const stale = (await db.prepare("DELETE FROM page WHERE t < ?").bind(now - PAGE_MAX_AGE_MS).run()) as { meta: { changes: number } };
+  const over = (await db.prepare("DELETE FROM page WHERE k IN (SELECT k FROM page ORDER BY t DESC LIMIT 1000000 OFFSET ?)").bind(PAGE_MAX_ROWS).run()) as { meta: { changes: number } };
+  const snaps = (await db.prepare("DELETE FROM snap WHERE t < ? AND k NOT LIKE 'meta:%'").bind(now - SNAP_MAX_AGE_MS).run()) as { meta: { changes: number } };
+  const left = await db.prepare("SELECT count(*) AS n FROM page").first<{ n: number }>();
+  console.log(JSON.stringify({ prune: "ok", ver: v, otherVersions: other.meta.changes, stale: stale.meta.changes, overCap: over.meta.changes, oldSnaps: snaps.meta.changes, pages: left?.n }));
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -81,8 +101,9 @@ export default {
     return res;
   },
   async scheduled(ev: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(runPlan(env, Math.floor(ev.scheduledTime / 60000)).then(async () => {
-      if (Math.floor(ev.scheduledTime / 60000) % 720 === 0) await env.SNAP_DB.prepare("DELETE FROM page WHERE k NOT LIKE ?").bind(`${ver(env)}|%`).run();
+    const minute = Math.floor(ev.scheduledTime / 60000);
+    ctx.waitUntil(runPlan(env, minute).then(async () => {
+      if (minute % PRUNE_EVERY_MIN === 0) await prune(env).catch((e) => console.log(JSON.stringify({ prune: "error", note: String(e).slice(0, 120) })));
     }));
   },
 };
