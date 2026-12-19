@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { Coverage } from "@/lib/news";
+import type { Version } from "@/lib/types";
 import { bucket, coverage, type Bucket } from "@/lib/coverage";
 import { usePrefs } from "./providers";
 import { TimeAgo } from "./time-ago";
@@ -9,6 +10,8 @@ import { ArticleActions } from "./actions";
 import { ArticleCard } from "./article-card";
 import { StoryTrust } from "./story-trust";
 import { AiStoryPanel } from "./ai-panel";
+import { MarkStorySeen } from "./follow-updates";
+import { MultiSourceDigest } from "./multi-source-digest";
 
 export const BUCKETS: Record<Bucket, { ta: string; en: string; c: string }> = {
   tamil: { ta: "தமிழ் ஊடகங்கள்", en: "Tamil media", c: "#c8321a" },
@@ -30,7 +33,7 @@ export function CoverageMeter({ c, compact = false }: { c: ReturnType<typeof cov
   );
 }
 
-export function StoryView({ data }: { data: Coverage }) {
+export function StoryView({ data, checks = [] }: { data: Coverage; checks?: Version[] }) {
   const { lang } = usePrefs();
   const ta = lang === "ta";
   const lead = data.lead!;
@@ -51,8 +54,9 @@ export function StoryView({ data }: { data: Coverage }) {
           </div>
         </div>
       </section>
+      <MarkStorySeen a={lead} />
       <StoryTrust data={data} />
-      <AiStoryPanel id={lead.id} articleLang={lead.lang} outlets={new Set(data.versions.map((v) => v.source)).size} original={lead.link} />
+      <AiStoryPanel id={lead.id} articleLang={lead.lang} outlets={new Set(data.versions.map((v) => v.source)).size} original={lead.link} fallback={<MultiSourceDigest data={data} />} />
       <section className="rounded-3xl border border-ink-100 bg-white p-5 dark:border-white/10 dark:bg-ink-900">
         <h2 className="text-lg font-extrabold">⚖️ {ta ? `கவரேஜ் அளவி — ${c.total} ஊடகங்கள்` : `Coverage meter — ${c.total} outlets`}</h2>
         <div className="mt-3"><CoverageMeter c={c} /></div>
@@ -91,6 +95,20 @@ export function StoryView({ data }: { data: Coverage }) {
               </li>
             ))}
           </ol>
+        </section>
+      )}
+      {checks.length > 0 && (
+        <section data-related-checks className="rounded-3xl border border-peacock-600/25 bg-peacock-600/5 p-5">
+          <h2 className="text-lg font-extrabold">✅ {ta ? "தொடர்புடைய உண்மைச் சரிபார்ப்புகள்" : "Related fact-checks"}</h2>
+          <p className="mt-1 text-xs opacity-70">{ta ? "சரிபார்ப்பு நிறுவனங்களின் பதிவுகளுடன் பொதுவான முக்கியச் சொற்கள்/பெயர்களின் அடிப்படையில் பொருத்தப்பட்டவை — நேரடியாகத் தொடர்புடையதா எனச் சரிபார்க்கவும்." : "Matched by shared keywords or names with fact-checkers' posts — please open them to confirm they concern this story."}</p>
+          <ul className="mt-3 space-y-2">
+            {checks.map((f) => (
+              <li key={f.link}><a href={f.link} target="_blank" rel="noopener noreferrer" className="block rounded-xl px-2 py-1.5 hover:bg-white/60 dark:hover:bg-white/5">
+                <span className="flex flex-wrap items-center gap-2 text-xs"><b className="text-kumkum-700 dark:text-manjal-400">{f.source}</b><span className="opacity-60"><TimeAgo iso={f.publishedAt} /></span><span className="ml-auto opacity-50">↗</span></span>
+                <span className="text-[15px] font-semibold leading-snug" lang={f.lang}>{f.title}</span>
+              </a></li>
+            ))}
+          </ul>
         </section>
       )}
       {data.related.length > 0 && (

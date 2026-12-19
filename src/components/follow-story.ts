@@ -9,6 +9,10 @@ export type FollowedStory = {
   /** Links of every version known when followed / last checked, so new reports can be spotted. */
   links: string[]; sources: string[];
   followedAt: number;
+  /** Distinct outlets when the reader last saw this story. */
+  seenOutlets?: number;
+  /** Latest report time (ISO) when the reader last saw this story. */
+  seenLatest?: string | null;
   /** Last time the reader opened this story from the followed list. */
   seenAt: number;
 };
@@ -36,7 +40,8 @@ export function useFollowedStories() {
       const hit = cur.find((f) => matches(f, a));
       if (hit) { write(cur.filter((f) => f !== hit)); return false; }
       const vs = versionsLite(a);
-      write([{ id: a.id, title: a.title, link: a.link, source: a.source, lang: a.lang, links: vs.map((v) => v.link), sources: [...new Set(vs.map((v) => sourceKey(v.source)))], followedAt: Date.now(), seenAt: Date.now() }, ...cur]);
+      const times = [a.publishedAt, ...(a.cluster ?? []).map((v) => v.publishedAt)].filter((t): t is string => !!t).sort();
+      write([{ id: a.id, title: a.title, link: a.link, source: a.source, lang: a.lang, links: vs.map((v) => v.link), sources: [...new Set(vs.map((v) => sourceKey(v.source)))], followedAt: Date.now(), seenAt: Date.now(), seenOutlets: new Set(vs.map((v) => sourceKey(v.source))).size, seenLatest: times.at(-1) ?? null }, ...cur]);
       return true;
     },
     update: (fn: (l: FollowedStory[]) => FollowedStory[]) => write(fn(read())),

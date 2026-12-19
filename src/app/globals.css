@@ -214,3 +214,22 @@ html.clean [data-secondary] { display: none !important; }
 main h2, main h3 { line-height: 1.5; }
 main p, main li { line-height: 1.7; }
 main h3.leading-snug, main h2.leading-tight { line-height: 1.5; }
+
+/* ---- Round 3: reading & accessibility controls ---- */
+html.lh-relaxed main :is(p, li, h1, h2, h3, h4, a, span.line-clamp-2, span.line-clamp-3), html.lh-relaxed main .leading-snug, html.lh-relaxed main .leading-tight { line-height: 1.9 !important; }
+html.lh-wide main :is(p, li, h1, h2, h3, h4, a, span.line-clamp-2, span.line-clamp-3), html.lh-wide main .leading-snug, html.lh-wide main .leading-tight { line-height: 2.15 !important; }
+html.lh-relaxed main :is(h1, h2, h3), html.lh-wide main :is(h1, h2, h3) { line-height: 1.7 !important; }
+html.hi-contrast { --hc-border: #000; }
+html.hi-contrast body { color: #000; background-color: #fff; }
+html.hi-contrast.dark body { color: #fff; background-color: #000; }
+html.hi-contrast :is(p, li, h1, h2, h3, h4, span, a, time, small) { opacity: 1 !important; }
+html.hi-contrast main :is([class*="border"]) { border-color: #000 !important; }
+html.hi-contrast.dark main :is([class*="border"]) { border-color: #fff !important; }
+html.hi-contrast main :is([class*="text-ink-900/"], [class*="text-white/"]) { color: #000 !important; }
+html.hi-contrast.dark main :is([class*="text-ink-900/"], [class*="text-white/"]) { color: #fff !important; }
+html.hi-contrast :is(a, button):focus-visible { outline: 3px solid #0000ff !important; outline-offset: 2px; }
+html.hi-contrast.dark :is(a, button):focus-visible { outline-color: #ffff00 !important; }
+html.hi-contrast .chip-c, html.hi-contrast .topic-ink { color: #000 !important; }
+html.hi-contrast.dark .chip-c, html.hi-contrast.dark .topic-ink { color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }

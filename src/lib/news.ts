@@ -349,3 +349,32 @@ export async function getFactChecks(): Promise<FeedResult> {
 
 /** Fetch + dedupe + rank any list of RSS sources (used by the markets news hub). */
 export const fetchSources = (srcs: { url: string; source: string; lang: Lang; section: Section }[]) => wrap(srcs);
+
+/**
+ * Related fact-checks for a story: fact-check items that share the story's key words/entities
+ * (matched across any of the story's outlet versions). Deterministic keyword matching, not AI.
+ */
+const FC_GENERIC = new Set(["video", "viral", "photo", "image", "claim", "claims", "share", "shared", "show", "shows", "truth", "fact", "check", "false", "fake", "old", "news", "post", "social", "media", "report", "india", "indian", "tamil", "வைரல்", "வீடிய", "புகைப", "உண்மை", "பரவும்", "காட்சி", "என்று", "பதிவு", "செய்த", "தமிழ்", "இந்தி", "பகிரப"]);
+export function matchFactChecks(titles: string[], checks: Article[], limit = 4): Version[] {
+  // Compare each fact-check with each single story headline (not the union of all versions),
+  // counting only distinctive shared words, so generic fact-check wording ("viral video", "truth") can't create matches.
+  const storyToks = titles.map((t) => tokens(t)).filter((t) => t.size >= 2);
+  if (!storyToks.length) return [];
+  const scored: { f: Article; n: number; strong: boolean }[] = [];
+  for (const f of checks) {
+    const ft = tokens(f.title);
+    let best = 0, strong = false;
+    for (const st of storyToks) {
+      let n = 0;
+      for (const w of ft) if (st.has(w) && !FC_GENERIC.has(w)) n++;
+      if (n > best) best = n;
+      if (similarTitles([...st].join(" "), f.title) && n >= 2) strong = true;
+    }
+    const denom = Math.max(1, [...ft].filter((w) => !FC_GENERIC.has(w)).length);
+    if (strong || (best >= 3 && best / denom >= 0.34)) scored.push({ f, n: best, strong });
+  }
+  scored.sort((a, b) => Number(b.strong) - Number(a.strong) || b.n - a.n || (b.f.publishedAt ?? "").localeCompare(a.f.publishedAt ?? ""));
+  const seen = new Set<string>();
+  return scored.filter((x) => !seen.has(x.f.link) && seen.add(x.f.link)).slice(0, limit)
+    .map(({ f }) => ({ source: f.source, title: f.title, link: f.link, lang: f.lang, publishedAt: f.publishedAt }));
+}

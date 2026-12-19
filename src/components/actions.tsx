@@ -13,6 +13,7 @@ import { shareImage } from "./share-image";
 import { useAudio } from "./audio";
 import { QuickPeek } from "./quick-peek";
 import { useFollowedStories } from "./follow-story";
+import { openReading, openBackup } from "./reading";
 
 const btn = "grid h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 place-items-center rounded-full text-[17px] transition hover:bg-ink-100 active:scale-90 dark:hover:bg-white/10";
 
@@ -78,6 +79,8 @@ export function ArticleActions({ a, compact = false }: { a: Article; compact?: b
         {more && <ActionMenu anchor={moreBtn} title={a.title} closeLabel={lang === "ta" ? "மூடு" : "Close"} onClose={closeMore} items={[
               { k: "peek", t: lang === "ta" ? "👁️ விரைவுப் பார்வை" : "👁️ Quick peek", f: () => setPeek(true) },
               { k: "follow", t: followingStory ? (lang === "ta" ? "🔕 இந்தச் செய்தியைப் பின்தொடர்வதை நிறுத்து" : "🔕 Unfollow this story") : (lang === "ta" ? "🔔 இந்தச் செய்தியைப் பின்தொடர்" : "🔔 Follow this story"), f: () => { const on = fs.toggle(a); flash(on ? (lang === "ta" ? "பின்தொடர்கிறீர்கள் — உங்களுக்காக பக்கத்தில் பார்க்கலாம்" : "Following — see it on the For You page") : (lang === "ta" ? "பின்தொடர்வது நிறுத்தப்பட்டது" : "Unfollowed")); } },
+              { k: "reading", t: lang === "ta" ? "🔡 வாசிப்பு அமைப்புகள்" : "🔡 Reading settings", f: () => openReading() },
+              { k: "backup", t: lang === "ta" ? "💾 விருப்பத்தேர்வு காப்பு (ஏற்றுமதி / இறக்குமதி)" : "💾 Preference backup (export / import)", f: () => openBackup() },
               { k: "list", t: lang === "ta" ? "📂 வாசிப்புப் பட்டியலில் சேர்" : "📂 Add to reading list", f: () => setPick(true) },
               { k: "wa", t: lang === "ta" ? "🟢 WhatsApp-இல் பகிர்" : "🟢 Share on WhatsApp", f: () => window.open(`https://wa.me/?text=${encodeURIComponent(`*${a.title}*\n— ${a.source}\n${a.link}\n\nநாற்றிசை: ${location.origin}${storyUrl(a)}`)}`, "_blank", "noopener") },
               { k: "tg", t: "✈️ Telegram", f: () => window.open(`https://t.me/share/url?url=${encodeURIComponent(a.link)}&text=${encodeURIComponent(a.title)}`, "_blank", "noopener") },

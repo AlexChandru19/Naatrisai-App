@@ -5,6 +5,8 @@ import { storyUrl } from "@/lib/story-url";
 import { independence } from "@/lib/trust";
 import { usePrefs } from "./providers";
 import { useFollowedStories, type FollowedStory } from "./follow-story";
+import { hasUpdate } from "./follow-updates";
+import { sourceKey } from "@/lib/types";
 import { TimeAgo } from "./time-ago";
 import { PageTitle } from "./hero";
 
@@ -29,10 +31,13 @@ export function FollowingView({ pool }: { pool: Article[] }) {
     const live = findLive(s, pool);
     const known = new Set(s.links);
     const fresh = live ? live.vs.filter((v) => !known.has(v.link)) : [];
-    return { s, live, fresh };
+    const lite = live ? { id: live.lead.id, link: live.lead.link, links: live.vs.map((v) => v.link), outlets: new Set(live.vs.map((v) => sourceKey(v.source))).size, latest: live.vs.map((v) => v.publishedAt).filter((t): t is string => !!t).sort().at(-1) ?? null } : null;
+    const upd = lite && s.seenOutlets != null ? hasUpdate(s, lite) : { updated: fresh.length > 0, count: fresh.length };
+    return { s, live, fresh, upd, outlets: lite?.outlets ?? null, latest: lite?.latest ?? null };
   }).sort((a, b) => b.fresh.length - a.fresh.length);
   const totalNew = rows.reduce((n, r) => n + r.fresh.length, 0);
-  const markSeen = (s: FollowedStory, live: { vs: Live[] } | null) => f.update((l) => l.map((x) => x.id === s.id ? { ...x, seenAt: Date.now(), links: [...new Set([...x.links, ...(live?.vs.map((v) => v.link) ?? [])])].slice(-60) } : x));
+  const updatedStories = rows.filter((r) => r.fresh.length > 0 || r.upd.updated).length;
+  const markSeen = (s: FollowedStory, live: { vs: Live[] } | null) => f.update((l) => l.map((x) => x.id === s.id ? { ...x, seenAt: Date.now(), links: [...new Set([...x.links, ...(live?.vs.map((v) => v.link) ?? [])])].slice(-60), seenOutlets: live ? new Set(live.vs.map((v) => sourceKey(v.source))).size : x.seenOutlets, seenLatest: live ? (live.vs.map((v) => v.publishedAt).filter((t): t is string => !!t).sort().at(-1) ?? x.seenLatest ?? null) : x.seenLatest } : x));
 
   return (
     <>
@@ -45,15 +50,15 @@ export function FollowingView({ pool }: { pool: Article[] }) {
         </div>
       ) : (
         <>
-          <p className="mt-4 text-sm font-bold" role="status">{totalNew ? (ta ? "🆕 உங்கள் கடைசி வருகைக்குப் பிறகு " + totalNew + " புதிய பதிவுகள்" : "🆕 " + totalNew + " new reports since your last visit") : (ta ? "கடைசி வருகைக்குப் பிறகு புதிய பதிவுகள் இல்லை" : "No new reports since your last visit")}</p>
+          <p className="mt-4 text-sm font-bold" role="status">{totalNew ? (ta ? "🆕 உங்கள் கடைசி வருகைக்குப் பிறகு " + totalNew + " புதிய பதிவுகள்" : "🆕 " + totalNew + " new reports since your last visit") : updatedStories ? (ta ? "🆕 " + updatedStories + " பின்தொடரும் செய்திகளில் புதிய தகவல்" : "🆕 " + updatedStories + (updatedStories === 1 ? " followed story has" : " followed stories have") + " newer coverage") : (ta ? "கடைசி வருகைக்குப் பிறகு புதிய பதிவுகள் இல்லை" : "No new reports since your last visit")}</p>
           <div className="mt-3 grid gap-4 lg:grid-cols-2">
-            {rows.map(({ s, live, fresh }) => {
+            {rows.map(({ s, live, fresh, upd }) => {
               const ind = live ? independence(live.vs.map((v) => ({ ...v, lang: s.lang }))) : null;
               const freshLinks = new Set(fresh.map((v) => v.link));
               return (
-                <section key={s.id} data-followed className={"rounded-2xl border bg-white p-4 dark:bg-ink-900 " + (fresh.length ? "border-kumkum-600/60 ring-2 ring-kumkum-500/20" : "border-ink-100 dark:border-white/10")}>
+                <section key={s.id} data-followed className={"rounded-2xl border bg-white p-4 dark:bg-ink-900 " + (fresh.length || upd.updated ? "border-kumkum-600/60 ring-2 ring-kumkum-500/20" : "border-ink-100 dark:border-white/10")}>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {fresh.length > 0 && <span className="rounded-full bg-kumkum-600 px-2 py-0.5 font-extrabold text-white">🆕 {fresh.length} {ta ? "புதியவை" : "new"}</span>}
+                    {fresh.length > 0 ? <span data-updated-badge className="rounded-full bg-kumkum-600 px-2 py-0.5 font-extrabold text-white">🆕 {fresh.length} {ta ? "புதியவை" : "new"}</span> : upd.updated ? <span data-updated-badge className="rounded-full bg-kumkum-600 px-2 py-0.5 font-extrabold text-white">🆕 {ta ? "புதிய தகவல்" : "Updated"}{upd.count > 0 ? " · " + upd.count : ""}</span> : null}
                     {ind && ind.total > 1 && <span className="rounded-full bg-ink-100 px-2 py-0.5 font-bold dark:bg-white/10">{ind.independent} {ta ? "சுயேச்சை" : "independent"}{ind.syndicated ? " · " + ind.syndicated + " " + (ta ? "நகல்" : "copies") : ""}</span>}
                     <span className="opacity-60">{ta ? "பின்தொடர்ந்தது" : "Followed"} <TimeAgo iso={new Date(s.followedAt).toISOString()} /></span>
                   </div>
@@ -61,7 +66,7 @@ export function FollowingView({ pool }: { pool: Article[] }) {
                   {live ? (
                     <ol className="mt-3 space-y-1.5">
                       {[...live.vs].sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "")).slice(0, 6).map((v) => (
-                        <li key={v.link} className={"rounded-xl px-2 py-1.5 text-sm " + (freshLinks.has(v.link) ? "bg-manjal-300/30" : "")}>
+                        <li key={v.link} className={"rounded-xl px-2 py-1.5 text-sm " + (freshLinks.has(v.link) ? "bg-manjal-300/30 dark:bg-manjal-300/10" : "")}>
                           <a href={v.link} target="_blank" rel="noopener noreferrer" className="block hover:underline">
                             <span className="flex flex-wrap items-center gap-2 text-xs"><b className="text-kumkum-700 dark:text-manjal-400">{v.source}</b><span className="opacity-60"><TimeAgo iso={v.publishedAt} /></span>{freshLinks.has(v.link) && <span className="font-bold text-kumkum-700 dark:text-manjal-300">🆕 {ta ? "புதியது" : "new"}</span>}</span>
                             <span className="line-clamp-2 font-semibold leading-snug">{v.title}</span>
@@ -72,7 +77,7 @@ export function FollowingView({ pool }: { pool: Article[] }) {
                   ) : <p className="mt-2 text-sm opacity-70">{ta ? "இந்தச் செய்தி இப்போது நேரலைத் தொகுப்பில் இல்லை." : "This story has left the live feed."} <a href={s.link} target="_blank" rel="noopener noreferrer" className="font-bold underline">{ta ? "அசல் செய்தி" : "Original"} ↗</a></p>}
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
                     {live && <Link href={storyUrl(live.lead)} onClick={() => markSeen(s, live)} className="rounded-full bg-peacock-600 px-3 py-1.5 text-white">🧭 {ta ? "முழு கவரேஜ்" : "Full coverage"}</Link>}
-                    {fresh.length > 0 && <button onClick={() => markSeen(s, live)} className="rounded-full border border-ink-100 px-3 py-1.5 dark:border-white/10">{ta ? "பார்த்ததாகக் குறி" : "Mark as seen"}</button>}
+                    {(fresh.length > 0 || upd.updated) && <button onClick={() => markSeen(s, live)} className="rounded-full border border-ink-100 px-3 py-1.5 dark:border-white/10">{ta ? "பார்த்ததாகக் குறி" : "Mark as seen"}</button>}
                     <button onClick={() => f.update((l) => l.filter((x) => x.id !== s.id))} className="rounded-full border border-ink-100 px-3 py-1.5 dark:border-white/10">{ta ? "பின்தொடர்வதை நிறுத்து" : "Unfollow"}</button>
                   </div>
                 </section>

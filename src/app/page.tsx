@@ -1,4 +1,6 @@
 import { getAll } from "@/lib/news";
+import { CompassLinks } from "@/components/compass-links";
+import { FollowedUpdateBadge } from "@/components/follow-updates";
 import { getMarkets, getMarketStatus } from "@/lib/markets";
 import { getBullion } from "@/lib/bullion";
 import { getFuel } from "@/lib/fuel";
@@ -58,6 +60,7 @@ export default async function Home() {
   const districtPool = articles.filter((a) => a.districts.length).slice(0, 120).map((a) => ({ ...a, summary: "", image: null, cluster: undefined }));
   const chennai = bullion.cities.find((c) => /chennai/i.test(c.city)) ?? bullion.cities[0];
   const nifty = markets.quotes.find((q) => q.key === "nifty");
+  const followPool = articles.slice(0, 150).map((a) => ({ ...a, summary: "", image: null, cluster: a.cluster?.slice(0, 12).map((v) => ({ ...v, title: "" })) }));
   const directions = fourDirections(articles, 3).map((d) => ({ ...d, a: { ...d.a, summary: "", cluster: undefined } }));
   return (
     <>
@@ -83,9 +86,10 @@ export default async function Home() {
       <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold" data-quicklinks>
         <Link href="/briefing" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">☀️ <L ta="இன்றைய சுருக்கம்" en="Daily briefing" /></Link>
         <Link href="/for-you" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">✨ <L ta="உங்களுக்காக" en="For You" /></Link>
-        <Link href="/following" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">🔔 <L ta="பின்தொடரும் செய்திகள்" en="Followed stories" /></Link>
+        <Link href="/following" className="rounded-full border border-ink-100 bg-white px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">🔔 <L ta="பின்தொடரும் செய்திகள்" en="Followed stories" /><FollowedUpdateBadge pool={followPool} /></Link>
         <Link href="/discover" className="rounded-full border border-kumkum-600/40 bg-kumkum-50 px-3 py-1.5 dark:border-white/10 dark:bg-ink-900">🧭 <L ta="கண்டறியுங்கள் — எல்லாப் பகுதிகளும்" en="Discover — all sections" /> →</Link>
       </div>
+      <CompassLinks className="mt-3" />
       <div data-secondary><DirectionsTeaser list={directions} /></div>
       <Strip title={{ ta: "🛕 தமிழ்நாடு", en: "🛕 Tamil Nadu" }} href="/tamilnadu" items={cap(tn)} accent="#c8321a" />
       <Strip title={{ ta: "🇮🇳 இந்தியா", en: "🇮🇳 India" }} href="/india" items={cap(india)} accent="#f0a500" />
