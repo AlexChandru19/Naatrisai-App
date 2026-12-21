@@ -13,6 +13,7 @@ const ver = (env: Env) => (env.CF_VERSION_METADATA?.id ?? "dev").slice(0, 8);
 const norm = (p: string) => (p.length > 1 && p.endsWith("/") ? p.slice(0, -1) : p);
 const CC = "public, max-age=0, s-maxage=120, stale-while-revalidate=600";
 
+const isTask0 = (url: URL) => url.pathname === "/api/internal-task";
 async function readMeta(db: D1Database) {
   const rows = await db.prepare("SELECT k,v FROM snap WHERE k IN ('meta:stories','meta:stocks')").all<{ k: string; v: string }>();
   const m: { stories?: string[]; stocks?: string[] } = {};
@@ -69,6 +70,77 @@ async function prune(env: Env) {
   console.log(JSON.stringify({ prune: "ok", ver: v, otherVersions: other.meta.changes, stale: stale.meta.changes, overCap: over.meta.changes, oldSnaps: snaps.meta.changes, pages: left?.n }));
 }
 
+
+// React Flight (RSC) responses are cached in the Cloudflare Cache API (not D1, so D1 storage does not grow).
+// Why: rendering Flight payloads through Next on the free plan intermittently fails with 503 (CPU limit exceeded)
+// or 500 ("promise was created by a request that has since ended") when a page prefetches many links at once.
+// Route-tree prefetches (`/_tree`) only describe the route structure, so they are kept for the life of a deploy;
+// other Flight payloads follow the same freshness as the stored HTML pages.
+type MemEntry = { body: ArrayBuffer; headers: [string, string][]; status: number; exp: number };
+const RSC_MEM = new Map<string, MemEntry>();
+const RSC_MEM_MAX = 300;
+const RSC_TREE_TTL = 7 * 24 * 3600;
+const RSC_TTL = 120;
+const RSC_KEEP = ["content-type", "vary", "x-nextjs-postponed", "x-nextjs-prerender", "x-nextjs-stale-time"];
+const edgeCache = () => (caches as unknown as { default: Cache }).default;
+
+async function rscCacheKey(request: Request, env: Env, url: URL) {
+  const u = new URL(url.toString());
+  u.searchParams.delete("_rsc");
+  u.searchParams.sort();
+  const h = request.headers;
+  const variant = [h.get("rsc") ?? "", h.get("next-router-prefetch") ?? "", h.get("next-router-segment-prefetch") ?? "", h.get("next-router-state-tree") ?? "", h.get("next-url") ?? ""].join("|");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(variant));
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  return { key: `${ver(env)} ${u.pathname}${u.search} ${hex}`, tree: h.get("next-router-segment-prefetch") === "/_tree" };
+}
+
+function memGet(key: string) {
+  const e = RSC_MEM.get(key);
+  if (!e) return null;
+  if (e.exp < Date.now()) { RSC_MEM.delete(key); return null; }
+  return new Response(e.body.slice(0), { status: e.status, headers: [...e.headers, ["x-nt-rsc", "mem"]] });
+}
+function memPut(key: string, e: MemEntry) {
+  RSC_MEM.delete(key);
+  RSC_MEM.set(key, e);
+  while (RSC_MEM.size > RSC_MEM_MAX) { const first = RSC_MEM.keys().next().value; if (first === undefined) break; RSC_MEM.delete(first); }
+}
+
+async function serveRsc(request: Request, env: Env, ctx: ExecutionContext, url: URL, run: () => Promise<Response>) {
+  const cacheable = request.method === "GET";
+  const { key, tree } = await rscCacheKey(request, env, url);
+  const ttl = tree ? RSC_TREE_TTL : RSC_TTL;
+  if (cacheable) {
+    const m = memGet(key);
+    if (m) return m;
+    const hit = await edgeCache().match(`https://rsc-cache.naatrisai.internal/${encodeURIComponent(key)}`).catch(() => undefined);
+    if (hit) {
+      const body = await hit.arrayBuffer();
+      const headers = RSC_KEEP.filter((k) => hit.headers.has(k)).map((k) => [k, hit.headers.get(k)!] as [string, string]);
+      headers.push(["cache-control", hit.headers.get("x-nt-cc") ?? "no-cache"]);
+      memPut(key, { body, headers, status: hit.status, exp: Date.now() + ttl * 1000 });
+      return new Response(body.slice(0), { status: hit.status, headers: [...headers, ["x-nt-rsc", "edge"]] });
+    }
+  }
+  let res = await als.run({ offline: true, cache: new Map() }, run);
+  // A Flight request that failed with 500 is retried once in the same invocation (cheap when it fails in a few ms).
+  if (res.status === 500) {
+    await res.body?.cancel().catch(() => {});
+    res = await als.run({ offline: true, cache: new Map() }, run);
+  }
+  if (cacheable && res.status === 200 && /text\/x-component/.test(res.headers.get("content-type") ?? "")) {
+    const body = await res.clone().arrayBuffer();
+    const headers = RSC_KEEP.filter((k) => res.headers.has(k)).map((k) => [k, res.headers.get(k)!] as [string, string]);
+    const cc = res.headers.get("cache-control") ?? "no-cache";
+    headers.push(["cache-control", cc]);
+    memPut(key, { body, headers, status: 200, exp: Date.now() + ttl * 1000 });
+    const store = new Response(body.slice(0), { status: 200, headers: [...headers.filter(([k]) => k !== "cache-control"), ["cache-control", `public, max-age=${ttl}`], ["x-nt-cc", cc]] });
+    ctx.waitUntil(edgeCache().put(`https://rsc-cache.naatrisai.internal/${encodeURIComponent(key)}`, store).catch(() => {}));
+  }
+  return res;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -79,6 +151,7 @@ export default {
       const m = url.searchParams.get("minute");
       return Response.json(await runPlan(env, m ? +m : Math.floor(Date.now() / 60000)));
     }
+    if (url.pathname === "/favicon.ico" && (request.method === "GET" || request.method === "HEAD")) return Response.redirect(new URL("/icon.svg", url).toString(), 301);
     const path = norm(url.pathname);
     const isRender = secretOk && request.headers.get("x-nt-render") === "1";
     // Next.js client-side requests (link prefetch, router.refresh, soft navigation) ask for the React Flight payload
@@ -92,7 +165,8 @@ export default {
     }
     // everything else (and blob misses) runs the Next app against snapshots only: no upstream fetches on request paths
     const run = () => (openNext as { fetch: (r: Request, e: Env, c: ExecutionContext) => Promise<Response> }).fetch(request, env, ctx);
-    const isTask = url.pathname === "/api/internal-task";
+    const isTask = isTask0(url);
+    if (isRsc && !isRender && request.method === "GET" && !isTask0(url)) return serveRsc(request, env, ctx, url, run);
     const res = await als.run({ offline: !isTask, cache: new Map() }, run);
     if (isRender) {
       if (res.status !== 200) return Response.json({ ok: false, note: `render ${res.status}` }, { status: 502 });
