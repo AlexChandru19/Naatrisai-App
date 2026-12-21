@@ -4,7 +4,8 @@ import { FEEDS, Lang, Section, SECTION_FEEDS, TOPIC_EXTRA_FEEDS, gnSearch, gnTop
 import { DISTRICTS, STATES, WORLD_REGIONS } from "./geo";
 import { TOPICS, classifyTopics } from "./topics";
 import { tagDistricts, tagStates } from "./geotag";
-import { rank, credibility, isSoft } from "./rank";
+import { rank, credibility, isSoft, headlineTrust } from "./rank";
+import { canonTa, taStem, TA_STOP, runningStory } from "./tamil";
 
 export type { Article } from "./types";
 import type { Article, Version } from "./types";
@@ -62,7 +63,7 @@ function hash(s: string) {
 const isTamil = (s: string) => /[\u0B80-\u0BFF]/.test(s);
 
 // ---- Fetch + parse one feed ----
-type Src = { url: string; source: string; lang: Lang; section: Section; id?: string };
+type Src = { url: string; source: string; lang: Lang; section: Section; id?: string; corroborate?: boolean };
 async function fetchFeed(f: Src): Promise<Article[]> {
   try {
     const res = await fetch(f.url, {
@@ -102,6 +103,7 @@ async function fetchFeed(f: Src): Promise<Article[]> {
         source, lang: f.lang, section: f.section, publishedAt, firstPublishedAt: publishedAt, updatedAt,
         topics: classifyTopics(title, body, link),
         soft: false,
+        ...(f.corroborate ? { corrob: true } : {}),
         districts: tagDistricts(title, body, f.section),
         states: tagStates(title, body),
       } satisfies Article;
@@ -113,30 +115,94 @@ async function fetchFeed(f: Src): Promise<Article[]> {
 
 // ---- De-duplication + story clustering by headline similarity ----
 const STOP = new Set("the a an of in on at to for and or is are was were be by with from as after over into its it this that says said will new amid how why what who".split(" "));
-/** Light normalisation so inflected forms match: Tamil words keep a 6-code-point stem
+const isTaWord = (w: string) => /[\u0B80-\u0BFF]/.test(w);
+/** Light normalisation so inflected forms match: Tamil words lose case suffixes and keep a 7-code-point stem
  *  (சென்னையில் / சென்னைக்கு / சென்னை → "சென்னை"), English drops a plural "s"/"es"/"'s". */
-const norm = (w: string) => /[\u0B80-\u0BFF]/.test(w) ? [...w].slice(0, 6).join("") : w.length > 4 ? w.replace(/(?<=[^s])(es|s)$/, "") : w;
-const tokens = (s: string) => new Set(s.toLowerCase().replace(/[’']s\b/g, "").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1 && !STOP.has(w)).map(norm));
+const norm = (w: string) => isTaWord(w) ? taStem(w) : w.length > 4 ? w.replace(/(?<=[^s])(es|s)$/, "") : w;
+const splitWords = (s: string) => s.toLowerCase().replace(/[’']s\b/g, "").replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/);
+/** Legacy tokeniser (6-code-point Tamil prefix), kept for fact-check matching so its thresholds stay as tuned. */
+const normOld = (w: string) => isTaWord(w) ? [...w].slice(0, 6).join("") : w.length > 4 ? w.replace(/(?<=[^s])(es|s)$/, "") : w;
+const tokensOld = (s: string) => new Set(splitWords(s).filter((w) => w.length > 1 && !STOP.has(w)).map(normOld));
+/** Clustering tokeniser: Tamil canonicalisation (dotted abbreviations, spelling variants) + Tamil stop words. */
+const TOK_CACHE = new Map<string, Set<string>>();
+const tokens = (s: string) => {
+  let t = TOK_CACHE.get(s);
+  if (!t) {
+    t = new Set(splitWords(canonTa(s)).filter((w) => w.length > 1 && !STOP.has(w) && !TA_STOP.has(w)).map(norm));
+    if (TOK_CACHE.size > 4000) TOK_CACHE.clear();
+    TOK_CACHE.set(s, t);
+  }
+  return t;
+};
 function overlap(a: Set<string>, b: Set<string>) {
   let inter = 0;
   for (const w of a) if (b.has(w)) inter++;
   return { inter, sim: inter / Math.max(1, Math.min(a.size, b.size)) };
 }
 const nums = (t: Set<string>) => [...t].filter((w) => /^\d{2,}$/.test(w));
-const sameStory = (a: Set<string>, b: Set<string>) => {
+/** Distinctive tokens: numbers, longer stems, Latin names. */
+const ENTS = new WeakMap<Set<string>, Set<string>>();
+const cpLen = (w: string) => [...w.replace(/\u0BCD/g, "")].length; // letters only: the pulli sign doesn't make a word distinctive
+const ents = (t: Set<string>) => { let e = ENTS.get(t); if (!e) { e = new Set([...t].filter((w) => /\d/.test(w) || (cpLen(w) >= 4 && !COMMON_TA.has(w)))); ENTS.set(t, e); } return e; };
+// Frequent headline words that say little about WHICH story it is; ignored by the entity rule.
+const COMMON_TA = new Set(["இஸ்ரேல்","பிரதமர்","நீதிமன்","நீதிபதி","விசாரண","உயர்","வானில","ஆய்வு","மையம","அமைச்ச","முதல்வ","தமிழக","தமிழ்ந","சென்ன","அரசு","அரசின","மக்கள","நாட்டி","இந்திய","காவல","போலீஸ","வழக்கு","உத்தர","அறிவி","திட்டம","நடவடி","மாவட","தலைவ","எதிர்க","கட்சி","கூட்ட","பேச்சு","விமர","கேள்வ","கோரிக்க","நடந்த","நடக்க","உள்ள","வரும்","இன்று","நாளை"].map(taStem));
+type Sig = { t: Set<string>; ev: string | null; ta: boolean };
+const SIGS = new WeakMap<Article, Sig>();
+const sigOf = (a: Article): Sig => { let s = SIGS.get(a); if (!s) { s = { t: tokens(a.title), ev: a.lang === "ta" ? runningStory(a.title) : null, ta: a.lang === "ta" }; SIGS.set(a, s); } return s; };
+const ANCHOR_MEKEDATU = taStem("மேகதாது");
+function sameStorySig(x: Sig, y: Sig): boolean {
+  const a = x.t, b = y.t;
   // different figures ("₹700 crore" vs "₹140 crore") mean different stories even when the wording matches
   const na = nums(a), nb = nums(b);
-  if (na.length && nb.length && !na.some((n) => nb.includes(n))) return false;
+  if (na.length && nb.length && !na.some((n) => nb.includes(n)) && !(a.has(ANCHOR_MEKEDATU) && b.has(ANCHOR_MEKEDATU))) return false;
   const { inter, sim } = overlap(a, b);
-  return (sim >= 0.6 && inter >= 3) || (sim >= 0.85 && inter >= 2);
-};
+  if (!x.ta && !y.ta) return (sim >= 0.6 && inter >= 3) || (sim >= 0.85 && inter >= 2);
+  if ((sim >= 0.5 && inter >= 3) || (sim >= 0.75 && inter >= 2)) return true;
+  if (x.ev && x.ev === y.ev) return true; // named running story (Mekedatu, Annan Seer, Kolathur…)
+  const ea = ents(a), eb = ents(b);
+  let ei = 0;
+  for (const w of ea) if (eb.has(w) && !COMMON_TA.has(w)) ei++;
+  // entity rule: >= 2 distinctive shared tokens covering >= 40% of the smaller headline
+  return ei >= 2 && ei / Math.max(1, Math.min(ea.size, eb.size)) >= 0.4;
+}
 /** Two dated reports more than 5 days apart are never the same story (stops old feed items joining today's cluster). */
 const STORY_GAP_MS = 5 * 86400e3;
-const near = (a: Article, b: Article) => !a.publishedAt || !b.publishedAt || Math.abs(Date.parse(a.publishedAt) - Date.parse(b.publishedAt)) <= STORY_GAP_MS;
+const TS = new WeakMap<Article, number>();
+const ts = (a: Article) => { let t = TS.get(a); if (t === undefined) { t = a.publishedAt ? Date.parse(a.publishedAt) : NaN; TS.set(a, t); } return t; };
+const near = (a: Article, b: Article) => { const x = ts(a), y = ts(b); return !(Math.abs(x - y) > STORY_GAP_MS); };
 /** Headline similarity for callers outside this module (e.g. matching fact-checks to a story). */
-export const similarTitles = (a: string, b: string) => { const { inter, sim } = overlap(tokens(a), tokens(b)); return (sim >= 0.5 && inter >= 3) || (sim >= 0.8 && inter >= 2); };
-const version = (a: Article): Version => ({ source: a.source, title: a.title, link: a.link, lang: a.lang, publishedAt: a.publishedAt });
+export const similarTitles = (a: string, b: string) => { const { inter, sim } = overlap(tokensOld(a), tokensOld(b)); return (sim >= 0.5 && inter >= 3) || (sim >= 0.8 && inter >= 2); };
+const version = (a: Article): Version => ({ source: a.source, title: a.title, link: a.link, lang: a.lang, publishedAt: a.publishedAt, ...(a.corrob ? { corrob: true } : {}) });
 const quality = (a: Article) => (a.image ? 2 : 0) + credibility(a.source) + Math.min(1, a.summary.length / 200);
+
+// Sensational / clickbait headline markers: exclamation pile-ups, "…", teaser phrasing, English label prefixes on Tamil headlines.
+const SENSATIONAL = /!|‼|\.\.|…|பரபரப்பு|அதிர்ச்சி|பகீர்|ஷாக்|அதிரடி|வைரல்|கலக்கல்|மாஸ்|செம|இணையத்தை|நெட்டிசன்|ரசிகர்கள்|என்ன தெரியுமா|\?\?/;
+/** Headline ends by attributing a statement/reaction to a person or party: "… - அன்புமணி எச்சரிக்கை", "… அண்ணாமலை கேள்வி". */
+const REACTION_TAIL = /\s[-\u2013\u2014]\s*[^-\u2013\u2014"]{1,40}$/;
+/** How good a version is as the displayed headline of a multi-outlet story: credible, neutral outlets first. */
+function displayScore(a: Article): number {
+  let q = headlineTrust(a.source) * 3;
+  if (a.corrob || /news\.google\.com/.test(a.link)) q -= 3; // never show a Google News redirect when an outlet's own page exists
+  if (SENSATIONAL.test(a.title)) q -= 1.2;
+  if (/^[A-Za-z][A-Za-z0-9 .'"-]{1,40}:/.test(a.title)) q -= 1; // "Udhayanidhi Stalin: …" / "Govt Scheme: …"
+  if (/["“”]/.test(a.title)) q -= 0.3;
+  // Rhetorical questions and quoted statements / reactions ("… தேவையா? - அன்புமணி எச்சரிக்கை", "“…“ - அண்ணாமலை")
+  // are weaker display headlines than a straight news report of the same story.
+  if (/[?？]/.test(a.title)) q -= 0.6;
+  if (/^\s*["“‘']/.test(a.title)) q -= 0.4;
+  if (REACTION_TAIL.test(a.title)) q -= 0.5;
+  if (a.title.length > 120) q -= 0.3;
+  if (a.image) q += 0.35;
+  q += Math.min(0.3, a.summary.length / 600);
+  return q;
+}
+/** Pick the displayed version among all versions of a cluster (called after clustering, when every member is known). */
+function chooseDisplay(members: Article[]): Article {
+  let best = members[0], bv = -Infinity;
+  for (const m of members) { const v = displayScore(m); if (v > bv) { bv = v; best = m; } }
+  return best;
+}
+
 function merge(x: Article, y: Article): Article {
   const [keep, other] = quality(y) > quality(x) ? [y, x] : [x, y];
   const seen = new Set([keep.link]);
@@ -156,26 +222,109 @@ function merge(x: Article, y: Article): Article {
     districts: [...new Set([...keep.districts, ...other.districts])].slice(0, 3),
     states: [...new Set([...keep.states, ...other.states])].slice(0, 3),
     // the displayed version decides, judged with the cluster's topics
-    soft: keep.soft || isSoft({ title: keep.title, link: keep.link, topics }),
+    soft: keep.soft || isSoft({ title: keep.title, link: keep.link, topics, lang: keep.lang }),
+    image: keep.image ?? other.image,
+    corrob: keep.corrob && other.corrob ? true : undefined,
     // a cluster is as fresh as its newest report
     publishedAt: times.length ? times.sort().at(-1)! : keep.publishedAt,
     firstPublishedAt: firsts.length ? firsts.sort()[0] : keep.firstPublishedAt,
     updatedAt: upds.length ? upds.sort().at(-1)! : null,
   };
 }
+type Cl = { a: Article; s: Sig; members: Article[] };
+/** Merge cluster j into cluster i (members kept so the displayed headline can be re-chosen later). */
+function joinClusters(out: Cl[], i: number, j: number) {
+  out[i].members.push(...out[j].members);
+  out[i].a = merge(out[i].a, out[j].a);
+  out[j].members = [];
+}
 export function dedupe(list: Article[]): Article[] {
-  const out: { a: Article; t: Set<string> }[] = [];
+  const out: Cl[] = [];
   const byId = new Map<string, number>();
+  // Inverted index (token -> story indexes) so each article is only compared with stories sharing words.
+  // Very common words are ignored for candidate lookup.
+  const post = new Map<string, number[]>();
+  const addPost = (s: Sig, idx: number) => { for (const w of s.t) { const p = post.get(w); if (p) p.push(idx); else post.set(w, [idx]); } };
   for (const a of list) {
     const known = byId.get(a.id);
-    if (known !== undefined) { out[known].a = merge(out[known].a, a); continue; }
-    const t = tokens(a.title);
-    const i = out.findIndex((o) => sameStory(o.t, t) && near(o.a, a));
-    if (i >= 0) { out[i].a = merge(out[i].a, a); byId.set(a.id, i); continue; }
+    if (known !== undefined) { out[known].a = merge(out[known].a, a); out[known].members.push(a); continue; }
+    const s = sigOf(a);
+    const hits = new Map<number, number>();
+    for (const w of s.t) { const p = post.get(w); if (!p || p.length > 120) continue; for (const j of p) hits.set(j, (hits.get(j) ?? 0) + 1); }
+    let i = -1;
+    for (const j of [...hits.keys()].sort((x, y) => x - y)) {
+      if (!out[j].members.length || !near(out[j].a, a)) continue;
+      const shared = hits.get(j)!;
+      const anchor = !!s.ev && s.ev === out[j].s.ev;
+      if ((shared >= 2 || anchor) && sameStorySig(out[j].s, s)) { i = j; break; }
+    }
+    // running-story anchor may share no stemmed token (e.g. different spellings) — check anchors directly
+    if (i < 0 && s.ev) i = out.findIndex((c) => c.members.length && c.s.ev === s.ev && near(c.a, a));
+    if (i >= 0) { out[i].a = merge(out[i].a, a); out[i].members.push(a); byId.set(a.id, i); continue; }
     byId.set(a.id, out.length);
-    out.push({ a, t });
+    addPost(s, out.length);
+    out.push({ a, s, members: [a] });
   }
-  return out.map((o) => o.a);
+  // Second pass: join clusters that split because the first match was greedy (same running story or same-story headlines).
+  // Candidates come from an inverted index over ALL member headlines of each cluster, so this stays near-linear.
+  const alive = (i: number) => out[i].members.length > 0;
+  const idx = new Map<string, number[]>();
+  const byEv = new Map<string, number[]>();
+  const memberToks: Set<string>[] = out.map((c) => { const u = new Set<string>(); for (const m of c.members) for (const w of tokens(m.title)) u.add(w); return u; });
+  out.forEach((c, i) => {
+    for (const w of memberToks[i]) { const p = idx.get(w); if (p) p.push(i); else idx.set(w, [i]); }
+    if (c.s.ev) { const p = byEv.get(c.s.ev); if (p) p.push(i); else byEv.set(c.s.ev, [i]); }
+  });
+  for (let i = 0; i < out.length; i++) {
+    if (!alive(i)) continue;
+    const cands = new Set<number>();
+    for (const w of memberToks[i]) { const p = idx.get(w); if (!p || p.length > 120) continue; for (const j of p) if (j > i) cands.add(j); }
+    const ev = out[i].s.ev;
+    if (ev) for (const j of byEv.get(ev) ?? []) if (j > i) cands.add(j);
+    for (const j of [...cands].sort((x, y) => x - y)) {
+      if (!alive(i) || !alive(j)) continue;
+      const A = out[i], B = out[j];
+      if (A.a.lang !== B.a.lang || !near(A.a, B.a)) continue;
+      const anchor = !!A.s.ev && A.s.ev === B.s.ev;
+      let same = anchor;
+      if (!same && A.a.lang === "ta") {
+        // compare any member headline pair (cheap: token sets are cached)
+        outer: for (const ma of A.members) {
+          const sa = sigOf(ma);
+          for (const mb of B.members) if (sameStorySig(sa, sigOf(mb))) { same = true; break outer; }
+        }
+      }
+      if (same) {
+        joinClusters(out, i, j);
+        for (const w of memberToks[j]) memberToks[i].add(w);
+      }
+    }
+  }
+  const res: Article[] = [];
+  for (const c of out) {
+    if (!c.members.length) continue;
+    let a = c.a;
+    const real = c.members.filter((m) => !m.corrob);
+    if (!real.length) continue; // corroboration-only story: no outlet page to show
+    if (c.members.length > 1 && a.lang === "ta") {
+      const pick = chooseDisplay(real);
+      if (pick.link !== a.link) {
+        // Re-base the cluster on the most credible, neutral version, keeping merged metadata.
+        const others = [version(a), ...(a.cluster ?? [])].filter((v) => v.link !== pick.link);
+        const seen = new Set<string>();
+        a = { ...pick, cluster: others.filter((v) => !seen.has(v.link) && seen.add(v.link)).slice(0, 12), topics: pick.topics.length ? pick.topics : a.topics,
+          districts: a.districts, states: a.states, publishedAt: a.publishedAt, firstPublishedAt: a.firstPublishedAt, updatedAt: a.updatedAt,
+          image: pick.image ?? a.image, corrob: undefined };
+        a.soft = isSoft(a);
+      } else if (a.corrob) a = { ...a, corrob: undefined };
+    } else if (a.corrob) {
+      const pick = real[0];
+      a = { ...pick, cluster: a.cluster, publishedAt: a.publishedAt };
+    }
+    if (a.corrob) a = { ...a, corrob: undefined };
+    res.push(a);
+  }
+  return res;
 }
 const interleave = (list: Article[]) => rank(list);
 
@@ -358,11 +507,11 @@ const FC_GENERIC = new Set(["video", "viral", "photo", "image", "claim", "claims
 export function matchFactChecks(titles: string[], checks: Article[], limit = 4): Version[] {
   // Compare each fact-check with each single story headline (not the union of all versions),
   // counting only distinctive shared words, so generic fact-check wording ("viral video", "truth") can't create matches.
-  const storyToks = titles.map((t) => tokens(t)).filter((t) => t.size >= 2);
+  const storyToks = titles.map((t) => tokensOld(t)).filter((t) => t.size >= 2);
   if (!storyToks.length) return [];
   const scored: { f: Article; n: number; strong: boolean }[] = [];
   for (const f of checks) {
-    const ft = tokens(f.title);
+    const ft = tokensOld(f.title);
     let best = 0, strong = false;
     for (const st of storyToks) {
       let n = 0;

@@ -1,3 +1,4 @@
+import { canonTa } from "./tamil";
 export type Topic = { slug: string; en: string; ta: string; emoji: string; color: string; kw: string[]; neg?: string[]; gnTopic?: string; gnQuery?: string; gnQueryTa?: string };
 
 // Rule-based keyword classifier (English + Tamil). Lower-cased matching.
@@ -77,7 +78,8 @@ const hit = (k: Kw, txt: string) => (k.ta ? txt.includes(k.ta) : k.re!.test(txt)
  * strongest topic first; a second topic only if it is nearly as strong.
  */
 export function classifyTopics(title: string, body = "", url = ""): string[] {
-  const t = title.toLowerCase(), b = body.toLowerCase();
+  // Dotted abbreviations (எம்.எல்.ஏ.) and spelling variants are normalised before keyword matching.
+  const t = canonTa(title).toLowerCase(), b = canonTa(body).toLowerCase();
   let path = "";
   try { path = new URL(url).pathname.toLowerCase() + "/"; } catch {}
   const scored: [string, number][] = [];
