@@ -21,6 +21,19 @@ async function readMeta(db: D1Database) {
   return m;
 }
 
+// Background re-render of one stored page for the current deploy (the render request stores it in D1 on 200).
+const REFRESHING = new Set<string>();
+async function refreshCurrent(env: Env, origin: string, path: string) {
+  const key = `${ver(env)}|${path}`;
+  if (REFRESHING.has(key)) return;
+  REFRESHING.add(key);
+  try {
+    const r = await env.WORKER_SELF_REFERENCE.fetch(`${origin}${path}`, { method: "GET", headers: { "x-nt-render": "1", "x-nt-secret": env.TASK_SECRET } });
+    await r.body?.cancel().catch(() => {});
+  } catch { /* best effort: the cron re-renders the page anyway */ }
+  finally { REFRESHING.delete(key); }
+}
+
 async function storePage(env: Env, path: string, res: Response) {
   const body = await res.text();
   await env.SNAP_DB.prepare("INSERT INTO page(k,body,ct,t) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET body=excluded.body, ct=excluded.ct, t=excluded.t")
@@ -50,11 +63,14 @@ async function runPlan(env: Env, minute: number) {
   return { tasks: out.length, failed: bad.length, bad };
 }
 
-// Automatic pruning keeps D1 (500 MB free-plan cap) small. One deploy version of the stored pages is ~3000 rows / ~440 MB,
-// so pages left behind by earlier deploys are removed, current-version pages nobody has refreshed for days are dropped,
-// and the current version is capped by row count (oldest first) as a hard guard.
+// Automatic pruning keeps D1 (500 MB free-plan cap) small. Pages left behind by earlier deploys are kept as a fallback
+// (served as blob-prev) until the current deploy has rendered the same path, so a fresh deploy never leaves state /
+// district pages to be rendered on demand (which can exceed the free-plan CPU limit). Old-version pages that are never
+// replaced are dropped after 2 days, current-version pages nobody has refreshed for 3 days are dropped, and the table is
+// capped by row count (oldest first) as a hard guard.
 const PRUNE_EVERY_MIN = 10;
 const PAGE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;
+const PREV_MAX_AGE_MS = 2 * 24 * 3600 * 1000;
 const PAGE_MAX_ROWS = 2500;
 const SNAP_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
 
@@ -62,12 +78,13 @@ async function prune(env: Env) {
   const db = env.SNAP_DB;
   const v = ver(env);
   const now = Date.now();
-  const other = (await db.prepare("DELETE FROM page WHERE k NOT LIKE ?").bind(`${v}|%`).run()) as { meta: { changes: number } };
+  const replaced = (await db.prepare("DELETE FROM page WHERE k NOT LIKE ? AND substr(k,10) IN (SELECT substr(k,10) FROM page WHERE k LIKE ?)").bind(`${v}|%`, `${v}|%`).run()) as { meta: { changes: number } };
+  const orphan = (await db.prepare("DELETE FROM page WHERE k NOT LIKE ? AND t < ?").bind(`${v}|%`, now - PREV_MAX_AGE_MS).run()) as { meta: { changes: number } };
   const stale = (await db.prepare("DELETE FROM page WHERE t < ?").bind(now - PAGE_MAX_AGE_MS).run()) as { meta: { changes: number } };
   const over = (await db.prepare("DELETE FROM page WHERE k IN (SELECT k FROM page ORDER BY t DESC LIMIT 1000000 OFFSET ?)").bind(PAGE_MAX_ROWS).run()) as { meta: { changes: number } };
   const snaps = (await db.prepare("DELETE FROM snap WHERE t < ? AND k NOT LIKE 'meta:%'").bind(now - SNAP_MAX_AGE_MS).run()) as { meta: { changes: number } };
   const left = await db.prepare("SELECT count(*) AS n FROM page").first<{ n: number }>();
-  console.log(JSON.stringify({ prune: "ok", ver: v, otherVersions: other.meta.changes, stale: stale.meta.changes, overCap: over.meta.changes, oldSnaps: snaps.meta.changes, pages: left?.n }));
+  console.log(JSON.stringify({ prune: "ok", ver: v, replacedOldVersions: replaced.meta.changes, orphanOldVersions: orphan.meta.changes, stale: stale.meta.changes, overCap: over.meta.changes, oldSnaps: snaps.meta.changes, pages: left?.n }));
 }
 
 
@@ -123,11 +140,18 @@ async function serveRsc(request: Request, env: Env, ctx: ExecutionContext, url: 
       return new Response(body.slice(0), { status: hit.status, headers: [...headers, ["x-nt-rsc", "edge"]] });
     }
   }
-  let res = await als.run({ offline: true, cache: new Map() }, run);
-  // A Flight request that failed with 500 is retried once in the same invocation (cheap when it fails in a few ms).
-  if (res.status === 500) {
-    await res.body?.cancel().catch(() => {});
-    res = await als.run({ offline: true, cache: new Map() }, run);
+  const attempt = async () => { try { return await als.run({ offline: true, cache: new Map() }, run); } catch (e) { console.log(JSON.stringify({ rsc: "error", path: url.pathname, note: String(e).slice(0, 160) })); return null; } };
+  let res = await attempt();
+  // A Flight request that failed with 500 (or threw) is retried once in the same invocation (cheap when it fails in a few ms).
+  if (!res || res.status === 500) {
+    await res?.body?.cancel().catch(() => {});
+    res = await attempt();
+  }
+  // Still failing: answer 503 with an empty body. The Next router then falls back to a full browser navigation, which is a
+  // document request served from D1 (blob / blob-prev). Never answer with stored HTML here (that caused the reload loop).
+  if (!res || res.status >= 500) {
+    await res?.body?.cancel().catch(() => {});
+    return new Response(null, { status: 503, headers: { "cache-control": "no-store", "x-nt-rsc": "failed" } });
   }
   if (cacheable && res.status === 200 && /text\/x-component/.test(res.headers.get("content-type") ?? "")) {
     const body = await res.clone().arrayBuffer();
@@ -162,6 +186,14 @@ export default {
       const key = `${ver(env)}|${path}`;
       const row = await env.SNAP_DB.prepare("SELECT body,ct FROM page WHERE k=?").bind(key).first<{ body: string; ct: string }>().catch(() => null);
       if (row) return new Response(request.method === "HEAD" ? null : row.body, { headers: { "content-type": row.ct, "cache-control": CC, "x-nt": "blob" } });
+      // Not rendered for this deploy yet (e.g. right after a deploy, before the cron has re-rendered every state /
+      // district page): serve the newest copy left by an earlier deploy instead of rendering on demand, and refresh
+      // the current version in the background. Document requests only, never RSC (stored HTML breaks the router).
+      const prev = await env.SNAP_DB.prepare("SELECT body,ct,k FROM page WHERE substr(k,10)=? ORDER BY t DESC LIMIT 1").bind(path).first<{ body: string; ct: string; k: string }>().catch(() => null);
+      if (prev) {
+        if (env.TASK_SECRET) ctx.waitUntil(refreshCurrent(env, url.origin, path));
+        return new Response(request.method === "HEAD" ? null : prev.body, { headers: { "content-type": prev.ct, "cache-control": CC, "x-nt": "blob-prev" } });
+      }
     }
     // everything else (and blob misses) runs the Next app against snapshots only: no upstream fetches on request paths
     const run = () => (openNext as { fetch: (r: Request, e: Env, c: ExecutionContext) => Promise<Response> }).fetch(request, env, ctx);
