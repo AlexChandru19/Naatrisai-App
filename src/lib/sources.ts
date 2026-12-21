@@ -1,6 +1,6 @@
 export type Lang = "ta" | "en";
 export type Section = "tamilnadu" | "india" | "world";
-export type FeedDef = { id: string; url: string; source: string; lang: Lang; section: Section; weight?: number };
+export type FeedDef = { id: string; url: string; source: string; lang: Lang; section: Section; weight?: number; /** Corroboration only: its items add outlet coverage to matching stories but are never shown on their own. */ corroborate?: boolean };
 
 const GN = "https://news.google.com/rss";
 export const gnSearch = (q: string, lang: Lang) =>
@@ -12,7 +12,7 @@ export const gnTopic = (topic: string, lang: Lang) =>
     ? `${GN}/headlines/section/topic/${topic}?hl=ta&gl=IN&ceid=IN:ta`
     : `${GN}/headlines/section/topic/${topic}?hl=en-IN&gl=IN&ceid=IN:en`;
 
-// Every URL here was verified to return items (Nov 2026). Dead feeds (Hindu Tamil, News18 Tamil,
+// Every URL here was verified to return items (Nov 2026). Dead feeds (News18 Tamil,
 // Samayam, Zee Tamil, IE Tamil, Dinamalar, Maalaimalar) were dropped.
 export const FEEDS: FeedDef[] = [
   // Tamil-language, Tamil Nadu focused
@@ -25,6 +25,11 @@ export const FEEDS: FeedDef[] = [
   { id: "pt", url: "https://www.puthiyathalaimurai.com/stories.rss", source: "புதிய தலைமுறை", lang: "ta", section: "tamilnadu" },
   { id: "kalki", url: "https://kalkionline.com/stories.rss", source: "கல்கி", lang: "ta", section: "tamilnadu" },
   { id: "gn-ta", url: "https://news.google.com/rss?hl=ta&gl=IN&ceid=IN:ta", source: "Google செய்திகள்", lang: "ta", section: "tamilnadu" },
+  // Added 21 Dec 2026 for Tamil top-news corroboration (both verified live: 44 and ~100 fresh items).
+  // Google News Tamil Nadu search, corroboration only. Placed before Hindu Tamil so it runs in cron slot 1 (2 other Google News
+  // feeds) instead of slot 2 (3 others): evens out Google News requests per minute (3/3/3/4 instead of 3/2/4/4) to ease 429s.
+  { id: "gn-ta-tn", url: gnSearch("தமிழ்நாடு", "ta"), source: "Google செய்திகள்", lang: "ta", section: "tamilnadu", corroborate: true },
+  { id: "hindutamil", url: "https://www.hindutamil.in/feed", source: "இந்து தமிழ் திசை", lang: "ta", section: "tamilnadu" },
   // English, Tamil Nadu
   { id: "hindu-tn", url: "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss", source: "The Hindu", lang: "en", section: "tamilnadu" },
   { id: "toi-chennai", url: "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms", source: "Times of India", lang: "en", section: "tamilnadu" },

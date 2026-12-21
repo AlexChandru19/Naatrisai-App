@@ -6,11 +6,15 @@ import { ALink } from "./providers";
 import { Thumb, SourceLine, Tags } from "./article-card";
 import { ArticleActions } from "./actions";
 
-export function Hero({ lead, side, ranked = false, pool = [] }: { lead: Article; side: Article[]; ranked?: boolean; pool?: Article[] }) {
+export function Hero({ lead, side, ranked = false, pool = [], langTop }: { lead: Article; side: Article[]; ranked?: boolean; pool?: Article[]; langTop?: { ta: Article[]; en: Article[] } }) {
   const { content, ready } = usePrefs();
-  // Feed language (device setting): in Tamil-only / English-only mode the top five come from that language.
+  // Feed language (device setting): in Tamil-only / English-only mode the top five come from that language,
+  // using the dedicated top five curated on the server (falls back to filtering the mixed hero if absent).
   let L0 = lead, S = side;
-  if (ready && content !== "all") {
+  const curated = ready && content !== "all" ? langTop?.[content] : undefined;
+  if (curated && curated.length) {
+    L0 = curated[0]; S = curated.slice(1, 1 + Math.max(side.length, 4));
+  } else if (ready && content !== "all") {
     const ok = (a: Article) => a.lang === content;
     const all = [lead, ...side, ...pool].filter((a, i, arr) => ok(a) && arr.findIndex((x) => x.id === a.id) === i);
     if (all.length) { L0 = all[0]; S = all.slice(1, 1 + Math.max(side.length, 4)); }
