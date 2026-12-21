@@ -81,7 +81,11 @@ export default {
     }
     const path = norm(url.pathname);
     const isRender = secretOk && request.headers.get("x-nt-render") === "1";
-    if (!isRender && (request.method === "GET" || request.method === "HEAD") && isStoredPath(path)) {
+    // Next.js client-side requests (link prefetch, router.refresh, soft navigation) ask for the React Flight payload
+    // with an `RSC: 1` header / `_rsc` query. They must never get the stored HTML page: the router would treat the HTML
+    // as a foreign response and fall back to a full-page reload (this caused the language-switch reload loop).
+    const isRsc = request.headers.get("rsc") === "1" || url.searchParams.has("_rsc") || request.headers.has("next-router-prefetch") || request.headers.has("next-router-state-tree");
+    if (!isRender && !isRsc && (request.method === "GET" || request.method === "HEAD") && isStoredPath(path)) {
       const key = `${ver(env)}|${path}`;
       const row = await env.SNAP_DB.prepare("SELECT body,ct FROM page WHERE k=?").bind(key).first<{ body: string; ct: string }>().catch(() => null);
       if (row) return new Response(request.method === "HEAD" ? null : row.body, { headers: { "content-type": row.ct, "cache-control": CC, "x-nt": "blob" } });
@@ -94,7 +98,7 @@ export default {
       if (res.status !== 200) return Response.json({ ok: false, note: `render ${res.status}` }, { status: 502 });
       return Response.json({ ok: true, bytes: await storePage(env, path, res) });
     }
-    if (res.status === 200 && request.method === "GET" && isStoredPath(path) && /html|xml|json/.test(res.headers.get("content-type") ?? "")) {
+    if (!isRsc && res.status === 200 && request.method === "GET" && isStoredPath(path) && /html|xml|json/.test(res.headers.get("content-type") ?? "")) {
       const copy = res.clone();
       ctx.waitUntil(storePage(env, path, copy).catch(() => 0)); // first visit to an unseen /story/<id> etc. is remembered
     }

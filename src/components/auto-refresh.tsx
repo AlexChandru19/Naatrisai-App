@@ -18,6 +18,8 @@ export function AutoRefresh() {
   const path = usePathname() || "/";
   const { lang } = usePrefs();
   const ta = lang === "ta";
+  const taRef = useRef(ta);
+  useEffect(() => { taRef.current = ta; }, [ta]);
   const base = useRef<Set<string> | null>(null);
   const hiddenAt = useRef(0);
   const lastCheck = useRef(0);
@@ -28,9 +30,10 @@ export function AutoRefresh() {
     router.refresh();
     base.current = new Set((await latest()) ?? []);
     setPending(0);
-    setToast(n > 0 ? (ta ? `${n} புதிய செய்திகள் சேர்க்கப்பட்டன · இப்போது புதுப்பிக்கப்பட்டது` : `${n} new ${n === 1 ? "story" : "stories"} added · updated just now`) : (ta ? "இப்போது புதுப்பிக்கப்பட்டது" : "Updated just now"));
+    const t = taRef.current;
+    setToast(n > 0 ? (t ? `${n} புதிய செய்திகள் சேர்க்கப்பட்டன · இப்போது புதுப்பிக்கப்பட்டது` : `${n} new ${n === 1 ? "story" : "stories"} added · updated just now`) : (t ? "இப்போது புதுப்பிக்கப்பட்டது" : "Updated just now"));
     setTimeout(() => setToast(""), 2600);
-  }, [router, ta]);
+  }, [router]);
 
   const check = useCallback(async (force = false) => {
     if (!force && Date.now() - lastCheck.current < 30_000) return;
@@ -45,8 +48,12 @@ export function AutoRefresh() {
     else setPending(n);
   }, [apply, router]);
 
-  // baseline on first load (app open / PWA launch)
-  useEffect(() => { void check(true); }, [check]);
+  // baseline on first load (app open / PWA launch). Runs once per page load: re-running it (e.g. when the UI
+  // language changes and `check` is recreated) would be a forced check, and a forced check with no new stories
+  // calls router.refresh().
+  const checkRef = useRef(check);
+  useEffect(() => { checkRef.current = check; }, [check]);
+  useEffect(() => { void checkRef.current(true); }, []);
 
   useEffect(() => {
     const onVis = () => {
