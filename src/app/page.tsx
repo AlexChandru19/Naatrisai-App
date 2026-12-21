@@ -11,7 +11,7 @@ import { CatchUp } from "@/components/catch-up";
 import { TrendingChips } from "@/components/trending-chips";
 import { CricketWidget } from "@/components/markets-widget";
 import Link from "next/link";
-import { pickLeads, tickerPick } from "@/lib/pick";
+import { pickLeads, pickLangTop, tickerPick } from "@/lib/pick";
 import { Ticker } from "@/components/ticker";
 import { Hero, Bulletin, Strip } from "@/components/hero";
 import { Explorer } from "@/components/explorer";
@@ -48,6 +48,7 @@ export default async function Home() {
   const vids = [...videos].sort((a, b) => Date.parse(b.published) - Date.parse(a.published)).filter((v) => { const n = perCh.get(v.channelId) ?? 0; perCh.set(v.channelId, n + 1); return n < 2; }).slice(0, 14);
   const status = await getMarketStatus(Math.max(0, ...markets.quotes.filter((q) => q.group === "index").map((q) => q.time)) || undefined);
   const { lead, side } = pickLeads(articles, { preferTamil: true });
+  const langTop = { ta: pickLangTop(articles, "ta"), en: pickLangTop(articles, "en") };
   const used = new Set([lead?.id, ...side.map((s) => s.id)]);
   const rest = articles.filter((a) => !used.has(a.id));
   // Strips show 12 per language toggle; send no more than that.
@@ -77,7 +78,7 @@ export default async function Home() {
       {lead && (
         <section aria-labelledby="top5">
           <h2 id="top5" className="mt-4 text-xl font-extrabold sm:text-2xl">🏆 <L ta="இன்றைய முக்கிய 5 செய்திகள்" en="Today’s top 5 stories" /></h2>
-          <Hero lead={lead} side={side} ranked pool={rest.slice(0, 40).map((a) => ({ ...a, summary: "", cluster: a.cluster?.slice(0, 4) }))} />
+          <Hero lead={lead} side={side} ranked langTop={langTop} pool={rest.slice(0, 40).map((a) => ({ ...a, summary: "", cluster: a.cluster?.slice(0, 4) }))} />
         </section>
       )}
       <HomeBriefing top={briefTop} local={districtPool} market={{ gold22: chennai?.k22 ?? null, goldCh: chennai?.ch22 ?? null, nifty: nifty?.price ?? null, niftyPct: nifty?.pct ?? null }} />
